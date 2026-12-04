@@ -6,6 +6,11 @@
   bis 40 x 40 Motoren. Je Motor ein DRV8220DRL und sechs Lötpads, Steuerung über Ketten aus 74HC595 und 74HC165 mit einem
   74HC244 je Reihe, 7 Signale zum ESP32. Fertiger Schaltplan für 14 x 14 in `pcb/kicad/`, alle Verbindungen mit
   `kicad-cli` geprüft
+- Die Platinenseite erklärt jetzt jedes Bauteil, einen Steuerzyklus und die sechs Motorpins mit Wahrheitstabelle und
+  Encodersignalen. Neuer Abschnitt "Datenfluss als Animation" zeigt an vier Motoren in acht Schritten, wie die Bits über
+  MOSI durch den 74HC595 zu den Treibern laufen und die Encoderwerte über den 74HC165 und MISO zurückkommen. Abspielen,
+  Pause, Schritt für Schritt und drei Tempos, pausiert außerhalb des Sichtbereichs und startet nicht von selbst bei
+  reduzierter Bewegung
 - Neues Erscheinungsbild der Oberfläche, abgeleitet vom Bauteil. Lötstopplack Grün für Aktionen und Fortschritt, Gold der
   Lötflächen für Fokus und Auswahl, weiß wie Bestückungsdruck für Felder und Zeichnungen, hell und dunkel. Die Schrittleiste
   zählt in Braille Zellen, beim offenen Schritt stehen die Punkte auf wie die Stangen. Schrift Atkinson Hyperlegible Next

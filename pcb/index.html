@@ -76,6 +76,15 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; max-width: 80
 .warn-box { border: 1px solid var(--pwr); border-radius: 8px; padding: 10px 14px; margin-top: 12px }
 .warn-box b { color: var(--pwr) }
 .truth td:nth-child(1), .truth td:nth-child(2), .truth td:nth-child(3), .truth td:nth-child(4) { font-variant-numeric: tabular-nums }
+.ani-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px }
+.ani-speed { display: flex; gap: 6px; align-items: center; color: var(--mut); font-size: 14px; margin-left: auto }
+.ani-speed select { font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--bd2); border-radius: 6px; padding: 6px 8px }
+.ani-steps { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px }
+.ani-steps button { font-size: 13px; font-weight: 600; padding: 5px 11px; border-radius: 999px }
+#ani { width: 100%; height: auto; min-width: 560px; max-width: 980px; display: block; margin: 0 auto }
+.ani-cap { border-top: 1px solid var(--bd); margin-top: 12px; padding-top: 12px; display: grid; gap: 8px }
+.ani-cap h3 { margin: 0; font-size: 17px }
+.ani-cap p { margin: 0 }
 </style>
 
 <div class="wrap">
@@ -110,6 +119,26 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; max-width: 80
       <span><i style="background:var(--in)"></i>Eingangskette 74HC165 zum MISO</span>
       <span><i style="background:var(--mask)"></i>Takte über den Puffer je Reihe</span>
       <span><i style="background:var(--pad)"></i>ausgewählter Motor</span>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-ani">
+    <h2 id="h-ani">Datenfluss als Animation</h2>
+    <p>Ein Durchlauf an einem Ausschnitt mit vier Motoren, stark verlangsamt. Auf der echten Platine passiert genau das Gleiche mit allen Motoren in einer langen Kette, viele tausend Mal pro Sekunde.</p>
+    <div class="ani-bar">
+      <button id="aniPlay" type="button" class="primary">Abspielen</button>
+      <button id="aniPrev" type="button">Zurück</button>
+      <button id="aniNext" type="button">Weiter</button>
+      <label class="ani-speed" for="aniSpeed">Tempo
+        <select id="aniSpeed"><option value="0.5">langsam</option><option value="1" selected>normal</option><option value="2">schnell</option></select>
+      </label>
+    </div>
+    <ol class="ani-steps" id="aniSteps"></ol>
+    <div class="scroll"><svg id="ani" viewBox="0 0 660 470" role="img" aria-label="Animation, Bits wandern vom ESP32 durch die Schieberegister zu den Motoren und die Encoderwerte zurück"></svg></div>
+    <div class="ani-cap">
+      <h3 id="aniTitle"></h3>
+      <p id="aniText"></p>
+      <dl class="kv" id="aniParts"></dl>
     </div>
   </section>
 
@@ -740,4 +769,423 @@ $("copyFw").addEventListener("click", copyFw);
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
 new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 render();
+</script>
+<script>
+"use strict";
+// Animation, ein Durchlauf mit vier Motoren
+(() => {
+  const svg = $("ani");
+  const CMD = [[1, 0], [0, 0], [0, 1], [1, 1]];          // IN1, IN2 je Motor
+  const CMD_NAME = ["vorwärts", "aus", "rückwärts", "bremsen"];
+  const LAT = CMD.flat();                                  // QA bis QH
+  const SEND = [...LAT].reverse();                         // QH geht zuerst raus
+  const SNAP = [1, 0, 0, 1, 0, 1, 1, 1];                   // A1 B1 A2 B2 ... im Moment des Fotos
+  const PREV = [0, 0, 0, 1, 1, 1, 1, 1];                   // Foto vom letzten Durchlauf
+  const IN_NAME = ["A1", "B1", "A2", "B2", "A3", "B3", "A4", "B4"];
+  const START = [12, 8, 30, 5];
+  const DELTA = [1, 0, -1, 0];
+  const SPIN = [1, 0, -1, 0];
+  const HALF = 320;                                        // ms pro Encoderpegel
+
+  // Geometrie
+  const slotX = (j) => 320 + j * 36;
+  const slotC = (j) => slotX(j) + 16;
+  const colX = (i) => slotC(2 * i) + 18;
+  const Y595 = 64, YOUT = 104, Y165 = 356, YDRV = 170, YMOT = 284;
+
+  const PH = [
+    { chip: "Befehle", title: "1 Befehle festlegen", dur: 3200, hi: ["esp"],
+      text: "Der ESP32 entscheidet für jeden Motor, was er tun soll, und schreibt das als zwei Bits auf. 10 heißt vorwärts, 01 rückwärts, 00 aus und 11 bremsen. Bei vier Motoren sind das 8 Bits. Auf der 14 x 14 Platine schiebt er 448 Bits, 392 davon für die Motoren.",
+      parts: [["ESP32", "rechnet für jeden Motor das Ziel aus und macht daraus zwei Bits"]] },
+    { chip: "Schieben", title: "2 Bits in die Kette schieben", dur: 6400, ticks: 8, hi: ["esp", "buf", "sr595"],
+      text: "Über MOSI geht ein Bit nach dem anderen raus, das für QH zuerst. Bei jedem Takt auf SCK_O rutschen alle Bits im 74HC595 eine Stelle weiter. Was rechts rausfällt, wandert über QH' in den nächsten Chip der Kette. Die Ausgänge ändern sich dabei noch nicht, deshalb zuckt kein Motor.",
+      parts: [["ESP32", "schickt pro Takt ein Bit über MOSI"], ["74HC244", "frischt den Takt SCK_O für alle Chips der Reihe auf"],
+        ["74HC595", "schiebt jedes neue Bit eine Stelle weiter und reicht das letzte über QH' an den nächsten Chip"]] },
+    { chip: "LATCH", title: "3 LATCH, alles auf einmal übernehmen", dur: 2400, hi: ["buf", "sr595"],
+      text: "Ein kurzer Puls auf LATCH kopiert alle Bits gleichzeitig vom Schieberegister in die Ausgänge QA bis QH. Erst jetzt sehen die Treiber die neuen Befehle, alle im selben Moment.",
+      parts: [["74HC595", "kopiert die acht Bits in die Ausgänge"], ["74HC244", "verteilt den LATCH Puls an alle Chips der Reihe"]] },
+    { chip: "Treiber", title: "4 Treiber schalten die Motoren", dur: 3000, hi: ["drv"],
+      text: "Jeder DRV8220 bekommt seine zwei Bits an IN1 und IN2. Seine H-Brücke legt die 12 V passend gepolt an M1 und M2. Motor 1 dreht vorwärts, Motor 3 rückwärts, Motor 2 ist aus und Motor 4 wird gebremst, weil beide Anschlüsse auf 0 V liegen.",
+      parts: [["DRV8220", "macht aus zwei 3,3 V Bits die passende 12 V Polung"], ["M1 und M2", "welcher Anschluss 12 V bekommt, bestimmt die Drehrichtung"]] },
+    { chip: "Encoder", title: "5 Motoren drehen, Encoder melden", dur: 4400, hi: ["motors"],
+      text: "Die laufenden Motoren drehen den Lippenstift und eine Magnetscheibe an zwei Hall Sensoren vorbei. A und B wechseln dadurch ständig zwischen 0 und 1, um eine Viertelperiode versetzt. Daran erkennt man später auch die Richtung.",
+      parts: [["N20 Motor", "dreht über sein Getriebe den Lippenstift"], ["Encoder", "zwei Hall Sensoren liefern die Signale A und B"]] },
+    { chip: "LOAD_N", title: "6 LOAD_N, ein Foto aller Encoder", dur: 2600, hi: ["buf", "sr165"],
+      text: "Solange LOAD_N auf 0 liegt, übernimmt der 74HC165 A und B aller Motoren. Sobald LOAD_N wieder 1 wird, hält er genau diesen Moment fest, auch wenn sich die Signale danach weiter ändern.",
+      parts: [["74HC165", "speichert acht Eingänge im selben Moment"], ["74HC244", "verteilt LOAD_N an alle Chips der Reihe"]] },
+    { chip: "Lesen", title: "7 Bits zum ESP32 lesen", dur: 5600, ticks: 8, hi: ["sr165", "buf", "esp"],
+      text: "Mit jedem Takt auf SCK_I rutschen die Bits im 74HC165 eine Stelle weiter. Das Bit ganz rechts bei H geht über MISO zum ESP32, zuerst B4 und zuletzt A1. Von links rücken die Bits des nächsten Chips nach, deshalb reicht eine Leitung für alle Encoder der Platine.",
+      parts: [["74HC165", "gibt pro Takt ein Bit Richtung ESP32 weiter"], ["ESP32", "liest die Bits über MISO ein"]] },
+    { chip: "Auswerten", title: "8 Auswerten und von vorn", dur: 3800, hi: ["esp"],
+      text: "Der ESP32 vergleicht mit dem letzten Foto. Hat sich A geändert, zählt er die Position um eins weiter, in die Richtung, die er selbst befohlen hat. Ist ein Motor am Ziel, schickt er im nächsten Durchlauf 11 statt 10 und bremst ihn so. Dann geht alles von vorn los.",
+      parts: [["ESP32", "zählt die Positionen, vergleicht mit dem Ziel und plant den nächsten Durchlauf"]] },
+  ];
+  const START_AT = PH.map((_, i) => PH.slice(0, i).reduce((s, p) => s + p.dur, 0));
+  const CAPTURE = START_AT[5] + PH[5].dur * 0.6;
+
+  const st = { phase: 0, el: 0, playing: false, speed: 1, loop: 0, clk: 0, last: 0, userPaused: false };
+  const col = {};
+  const paths = {};
+  let dyn;
+
+  function cacheColors() {
+    for (const k of ["ink", "mut", "bd", "bd2", "silk", "field", "out", "in", "mask", "pad", "pwr"]) col[k] = css("--" + k);
+  }
+
+  function line(id, d, color, width = 1.6) {
+    paths[id] = svgEl("path", { d, fill: "none", stroke: color, "stroke-width": width, "stroke-linejoin": "round" }, svg);
+  }
+
+  function label(x, y, s, opt = {}) {
+    return svgEl("text", { x, y, fill: opt.fill || col.ink, "font-size": opt.size || 10, "font-weight": opt.weight || 400,
+      "text-anchor": opt.anchor || "start" }, opt.parent || svg, s);
+  }
+
+  function box(x, y, w, h) {
+    svgEl("rect", { x, y, width: w, height: h, rx: 6, fill: col.silk, stroke: col.ink, "stroke-width": 1.2 }, svg);
+  }
+
+  function slotRect(x, y, w, h) {
+    svgEl("rect", { x, y, width: w, height: h, rx: 3, fill: col.field, stroke: col.bd2 }, svg);
+  }
+
+  function drawStatic() {
+    svg.replaceChildren();
+    cacheColors();
+    // ESP32
+    box(16, 30, 170, 430);
+    label(101, 54, "ESP32", { anchor: "middle", weight: 700, size: 14 });
+    label(26, 68, "Senden, QH zuerst", { fill: col.mut, size: 9 });
+    for (let n = 0; n < 8; n++) {
+      slotRect(26 + n * 19, 72, 16, 18);
+      label(34 + n * 19, 101, "Q" + "HGFEDCBA"[n], { anchor: "middle", size: 7, fill: col.mut });
+    }
+    label(26, 124, "Befehle", { fill: col.mut, size: 9 });
+    CMD.forEach((c, i) => label(26, 140 + i * 15, `M${i + 1} ${CMD_NAME[i]}`, { size: 10 }));
+    CMD.forEach((c, i) => label(168, 140 + i * 15, c.join(""), { size: 10, weight: 700, anchor: "end", fill: col.out }));
+    label(26, 234, "Gelesen, B4 zuerst", { fill: col.mut, size: 9 });
+    for (let n = 0; n < 8; n++) {
+      slotRect(26 + n * 19, 238, 16, 18);
+      label(34 + n * 19, 267, IN_NAME[7 - n], { anchor: "middle", size: 7, fill: col.mut });
+    }
+    label(26, 296, "Position", { fill: col.mut, size: 9 });
+
+    // Puffer
+    box(226, 130, 44, 210);
+    label(248, 124, "74HC244", { anchor: "middle", size: 9, weight: 700 });
+    label(248, 238, "Puffer", { anchor: "middle", size: 8, fill: col.mut });
+
+    // 74HC595
+    box(310, 30, 304, 110);
+    label(310, 22, "74HC595, oben Schieberegister, unten Ausgänge", { size: 10, weight: 700 });
+    for (let j = 0; j < 8; j++) {
+      if (j % 2 === 0) label(colX(j / 2), 44, `M${j / 2 + 1}`, { anchor: "middle", size: 10, weight: 700, fill: col.mut });
+      label(slotC(j), 58, "Q" + "ABCDEFGH"[j], { anchor: "middle", size: 8, fill: col.mut });
+      slotRect(slotX(j), Y595, 32, 28);
+      slotRect(slotX(j), YOUT, 32, 28);
+    }
+    line("qh", "M614 78 H648", col.bd2, 1.4);
+    label(620, 72, "QH'", { size: 8, fill: col.mut });
+    label(620, 92, "weiter", { size: 8, fill: col.mut });
+
+    // 74HC165
+    box(310, 332, 304, 80);
+    label(310, 428, "74HC165, oben Eingänge, unten Schieberegister", { size: 10, weight: 700 });
+    for (let j = 0; j < 8; j++) {
+      slotRect(slotX(j), Y165, 32, 28);
+      label(slotC(j), 400, IN_NAME[j], { anchor: "middle", size: 8, fill: col.mut });
+    }
+
+    // Leitungen vom ESP32
+    line("mosi", "M186 81 H310", col.out, 1.8);
+    label(190, 76, "MOSI", { size: 8, fill: col.mut });
+    for (const [id, y, name] of [["sck_o", 150, "SCK_O"], ["latch", 176, "LATCH"], ["loadn", 296, "LOAD_N"], ["sck_i", 322, "SCK_I"]]) {
+      line(id + "_a", `M186 ${y} H226`, col.mask);
+      label(190, y - 4, name, { size: 7, fill: col.mut });
+    }
+    line("sck_o", "M270 150 H290 V100 H310", col.mask);
+    line("latch", "M270 176 H298 V124 H310", col.mask);
+    line("loadn", "M270 296 H298 V348 H310", col.mask);
+    line("sck_i", "M270 322 H290 V374 H310", col.mask);
+    line("miso", "M614 370 H636 V446 H186", col.in, 1.8);
+    label(196, 440, "MISO", { size: 8, fill: col.mut });
+
+    // Spalte je Motor, Ausgang, Treiber, Motor, Encoder
+    for (let i = 0; i < 4; i++) {
+      const x = colX(i);
+      for (let w = 0; w < 2; w++) line("in" + (2 * i + w), `M${slotC(2 * i + w)} ${YOUT + 28} V${YDRV}`, col.bd2, 1.4);
+      box(x - 30, YDRV, 60, 58);
+      label(x - 18, YDRV + 12, "IN1", { anchor: "middle", size: 7, fill: col.mut });
+      label(x + 18, YDRV + 12, "IN2", { anchor: "middle", size: 7, fill: col.mut });
+      label(x, YDRV + 30, "DRV8220", { anchor: "middle", size: 9, weight: 700 });
+      line("m1_" + i, `M${x - 12} ${YDRV + 58} V${YMOT - 18}`, col.bd2, 1.6);
+      line("m2_" + i, `M${x + 12} ${YDRV + 58} V${YMOT - 18}`, col.bd2, 1.6);
+      svgEl("circle", { cx: x, cy: YMOT, r: 22, fill: col.field, stroke: col.ink, "stroke-width": 1.2 }, svg);
+      label(x, YMOT + 4, `M${i + 1}`, { anchor: "middle", size: 11, weight: 700 });
+      for (let c = 0; c < 2; c++) {
+        const j = 2 * i + c;
+        line("enc" + j, `M${slotC(j)} ${YMOT + 13} V341`, col.bd2, 1.2);
+        label(c ? x + 22 : x - 22, 322, c ? "B" : "A", { anchor: c ? "start" : "end", size: 8, fill: col.mut });
+      }
+    }
+    dyn = svgEl("g", {}, svg);
+  }
+
+  // Bit als Kästchen, x und y sind die Mitte
+  function bit(cx, cy, v, w = 32, h = 28, opt = {}) {
+    const color = opt.color || col.out;
+    const g = svgEl("g", { opacity: opt.op ?? (opt.dim ? 0.4 : 1) }, dyn);
+    svgEl("rect", { x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: 3, fill: v ? color : col.silk,
+      stroke: opt.ring ? col.pad : color, "stroke-width": opt.ring ? 2.6 : 1.4 }, g);
+    svgEl("text", { x: cx, y: cy + (h > 20 ? 5 : 4), "text-anchor": "middle", "font-size": h > 20 ? 14 : 10, "font-weight": 700,
+      fill: v ? col.silk : col.ink }, g, String(v));
+  }
+
+  function along(id, f) {
+    const p = paths[id];
+    return p.getPointAtLength(Math.max(0, Math.min(1, f)) * p.getTotalLength());
+  }
+
+  function glow(id, color, width = 4) {
+    svgEl("path", { d: paths[id].getAttribute("d"), fill: "none", stroke: color, "stroke-width": width,
+      "stroke-linecap": "round", "stroke-linejoin": "round", opacity: 0.9 }, dyn);
+  }
+
+  function outline(x, y, w, h) {
+    svgEl("rect", { x: x - 4, y: y - 4, width: w + 8, height: h + 8, rx: 9, fill: "none", stroke: col.pad, "stroke-width": 2.5 }, dyn);
+  }
+
+  // Zeit seit Beginn des Durchlaufs
+  const pos = () => START_AT[st.phase] + st.el;
+  // Ausgänge gesetzt und Motoren an, ab dem ersten LATCH
+  const latched = () => st.loop > 0 || st.phase > 2 || (st.phase === 2 && st.el / PH[2].dur > 0.45);
+  const running = () => st.loop > 0 || st.phase > 3 || (st.phase === 3 && st.el / PH[3].dur > 0.3);
+
+  // Encoderpegel, im Moment des Fotos genau SNAP
+  function encLevel(j) {
+    const i = j >> 1;
+    if (!SPIN[i]) return SNAP[j];
+    if (!running()) return PREV[j];
+    return SNAP[j] ^ (Math.floor((pos() - CAPTURE) / HALF + (j % 2) * 0.5) & 1);
+  }
+
+  function frame() {
+    if (!dyn) return;
+    dyn.replaceChildren();
+    const ph = st.phase;
+    const P = PH[ph];
+    const t = Math.min(1, st.el / P.dur);
+    const k = P.ticks ? Math.min(7, Math.floor(t * 8)) : 0;
+    const tt = P.ticks ? t * 8 - k : 0;
+    const OLD = st.loop > 0 ? LAT : [0, 0, 0, 0, 0, 0, 0, 0];
+
+    // aktive Teile markieren
+    for (const h of P.hi) {
+      if (h === "esp") outline(16, 30, 170, 430);
+      if (h === "buf") outline(226, 130, 44, 210);
+      if (h === "sr595") outline(310, 30, 304, 110);
+      if (h === "sr165") outline(310, 332, 304, 80);
+      if (h === "drv") for (let i = 0; i < 4; i++) outline(colX(i) - 30, YDRV, 60, 58);
+      if (h === "motors") for (let i = 0; i < 4; i++) svgEl("circle", { cx: colX(i), cy: YMOT, r: 28, fill: "none", stroke: col.pad, "stroke-width": 2.5 }, dyn);
+    }
+
+    // Takt und Steuerpulse
+    const pulse = (id) => { glow(id + "_a", col.mask); glow(id, col.mask); };
+    if (ph === 1 && tt > 0.55 && tt < 0.75) pulse("sck_o");
+    if (ph === 2 && t > 0.2 && t < 0.45) pulse("latch");
+    if (ph === 5 && t > 0.3 && t < 0.6) pulse("loadn");
+    if (ph === 6 && tt > 0.45 && tt < 0.65) pulse("sck_i");
+
+    // ESP32, Bits zum Senden
+    for (let n = 0; n < 8; n++) {
+      const gone = ph > 1 || (ph === 1 && n <= k);
+      bit(34 + n * 19, 81, SEND[n], 16, 18, { dim: gone });
+    }
+
+    // 74HC595 Schieberegister
+    const held = (j, n) => (j < n ? SEND[n - 1 - j] : OLD[j - n]);
+    if (ph === 1) {
+      if (tt < 0.55) {
+        for (let j = 0; j < 8; j++) bit(slotC(j), Y595 + 14, held(j, k));
+        const p = along("mosi", tt / 0.55);
+        bit(p.x, p.y, SEND[k], 18, 18, { ring: true });
+      } else {
+        const q = (tt - 0.55) / 0.45;
+        for (let j = 0; j < 7; j++) bit(slotC(j) + 36 * q, Y595 + 14, held(j, k));
+        bit(slotC(7) + 36 * q, Y595 + 14, held(7, k), 32, 28, { op: 1 - q });
+        bit(310 + 26 * q, Y595 + 14, SEND[k], 18 + 14 * q, 18 + 10 * q, { ring: true });
+      }
+    } else {
+      const full = ph > 1 || st.loop > 0;
+      for (let j = 0; j < 8; j++) bit(slotC(j), Y595 + 14, full && ph !== 0 ? LAT[j] : OLD[j], 32, 28, { dim: ph > 2 || ph === 0 });
+    }
+
+    // 74HC595 Ausgänge
+    const lat = latched();
+    for (let j = 0; j < 8; j++) {
+      if (ph === 2 && t > 0.2 && t <= 0.45) {
+        const q = (t - 0.2) / 0.25;
+        bit(slotC(j), YOUT + 14, OLD[j], 32, 28, { dim: true });
+        bit(slotC(j), Y595 + 14 + 40 * q, LAT[j], 32, 28, { ring: true });
+      } else bit(slotC(j), YOUT + 14, lat ? LAT[j] : 0, 32, 28, { dim: !lat });
+      if (lat && LAT[j]) glow("in" + j, col.out, 2.6);
+    }
+
+    // Treiber und Motoren
+    const on = running();
+    for (let i = 0; i < 4; i++) {
+      const x = colX(i);
+      const name = lat ? CMD_NAME[i] : "aus";
+      label(x, YDRV + 48, name, { anchor: "middle", size: 9, weight: 700, fill: lat && i !== 1 ? col.pwr : col.mut, parent: dyn });
+      if (on && i !== 1) {
+        const hi = SPIN[i] > 0 ? 1 : SPIN[i] < 0 ? 2 : 0;
+        if (hi) glow(`m${hi}_${i}`, col.pwr, 3);
+        label(x - 15, YDRV + 82, hi === 1 ? "12 V" : "0 V", { anchor: "end", size: 8, fill: hi === 1 ? col.pwr : col.mut, parent: dyn });
+        label(x + 15, YDRV + 82, hi === 2 ? "12 V" : "0 V", { size: 8, fill: hi === 2 ? col.pwr : col.mut, parent: dyn });
+      }
+      // Punkt am Rand zeigt die Drehung
+      const ang = (on && SPIN[i] ? SPIN[i] * st.clk * 0.3 : 0) * Math.PI / 180;
+      svgEl("circle", { cx: x + 16 * Math.sin(ang), cy: YMOT - 16 * Math.cos(ang), r: 3.5,
+        fill: on && SPIN[i] ? col.pwr : col.mut }, dyn);
+    }
+
+    // Encoder, Pegel an den Eingängen und laufende Punkte
+    for (let j = 0; j < 8; j++) {
+      const v = encLevel(j);
+      svgEl("circle", { cx: slotC(j), cy: 346, r: 5, fill: v ? col.in : col.silk, stroke: col.in, "stroke-width": 1.4 }, dyn);
+      if (v) glow("enc" + j, col.in, 2.2);
+      if (on && SPIN[j >> 1]) {
+        const p = along("enc" + j, ((st.clk * 0.0006) + (j % 2) * 0.5) % 1);
+        svgEl("circle", { cx: p.x, cy: p.y, r: 2.6, fill: col.in }, dyn);
+      }
+    }
+
+    // 74HC165 Schieberegister
+    const zeros = (op) => { for (let j = 0; j < 8; j++) bit(slotC(j), Y165 + 14, 0, 32, 28, { color: col.in, op }); };
+    if (ph === 5 && t > 0.3 && t < 0.6) {
+      for (let j = 0; j < 8; j++) bit(slotC(j), Y165 + 14, encLevel(j), 32, 28, { color: col.in });
+    } else if (ph === 5 && t >= 0.6) {
+      for (let j = 0; j < 8; j++) bit(slotC(j), Y165 + 14, SNAP[j], 32, 28, { color: col.in, ring: t < 0.85 });
+    } else if (ph === 6) {
+      const held165 = (j) => (j >= k ? SNAP[j - k] : 0);
+      if (tt < 0.45) {
+        for (let j = 0; j < 8; j++) bit(slotC(j), Y165 + 14, held165(j), 32, 28, { color: col.in, dim: j < k, ring: j === 7 });
+        const p = along("miso", tt / 0.45);
+        bit(p.x, p.y, SNAP[7 - k], 18, 18, { color: col.in, ring: true });
+      } else {
+        const q = (tt - 0.45) / 0.55;
+        for (let j = 0; j < 7; j++) bit(slotC(j) + 36 * q, Y165 + 14, held165(j), 32, 28, { color: col.in, dim: j < k });
+        bit(slotC(0), Y165 + 14, 0, 32, 28, { color: col.in, op: 0.4 * q });
+      }
+    } else zeros(0.4);
+
+    // ESP32, gelesene Bits in Ankunftsreihenfolge
+    for (let n = 0; n < 8; n++) {
+      const have = ph === 7 || (ph === 6 && (n < k || (n === k && tt >= 0.45)));
+      if (!have) continue;
+      const j = 7 - n;
+      const changed = ph === 7 && t > 0.1 && j % 2 === 0 && SNAP[j] !== PREV[j];
+      bit(34 + n * 19, 247, SNAP[j], 16, 18, { color: col.in, ring: changed });
+    }
+
+    // Positionen
+    const done = ph === 7 && t > 0.45;
+    for (let i = 0; i < 4; i++) {
+      const v = START[i] + DELTA[i] * (st.loop + (done ? 1 : 0));
+      const y = 314 + i * 16;
+      label(26, y, `M${i + 1}`, { size: 10, fill: col.mut, parent: dyn });
+      label(80, y, String(v), { size: 11, weight: 700, anchor: "end", parent: dyn });
+      if (done && DELTA[i]) label(90, y, DELTA[i] > 0 ? "+1" : "−1", { size: 10, weight: 700, fill: col.pad, parent: dyn });
+    }
+    label(26, 400, `Durchlauf ${st.loop + 1}`, { size: 9, fill: col.mut, parent: dyn });
+  }
+
+  function caption() {
+    const P = PH[st.phase];
+    $("aniTitle").textContent = P.title;
+    $("aniText").textContent = P.text;
+    $("aniParts").replaceChildren(...P.parts.flatMap(([a, b]) => {
+      const dt = document.createElement("dt");
+      dt.textContent = a;
+      const dd = document.createElement("dd");
+      dd.textContent = b;
+      return [dt, dd];
+    }));
+    $("aniSteps").querySelectorAll("button").forEach((b, i) => {
+      b.classList.toggle("primary", i === st.phase);
+      if (i === st.phase) b.setAttribute("aria-current", "step");
+      else b.removeAttribute("aria-current");
+    });
+  }
+
+  // Sprung zu einer Phase, pausiert wird das Ende gezeigt
+  function go(n) {
+    if (n >= PH.length) st.loop += 1;
+    if (n < 0 && st.loop > 0) st.loop -= 1;
+    st.phase = (n + PH.length) % PH.length;
+    st.el = st.playing ? 0 : PH[st.phase].dur * 0.99;
+    caption();
+    frame();
+  }
+
+  function tick(now) {
+    if (!st.playing) return;
+    const dt = Math.min(100, now - (st.last || now)) * st.speed;
+    st.last = now;
+    st.el += dt;
+    st.clk += dt;
+    if (st.el >= PH[st.phase].dur) {
+      st.el = 0;
+      st.phase += 1;
+      if (st.phase >= PH.length) { st.phase = 0; st.loop += 1; }
+      caption();
+    }
+    frame();
+    requestAnimationFrame(tick);
+  }
+
+  function setPlaying(on) {
+    if (on === st.playing) return;
+    st.playing = on;
+    $("aniPlay").textContent = on ? "Pause" : "Abspielen";
+    $("aniPlay").setAttribute("aria-pressed", String(on));
+    if (on) {
+      if (st.el >= PH[st.phase].dur * 0.98) st.el = 0;
+      st.last = 0;
+      requestAnimationFrame(tick);
+    }
+  }
+
+  $("aniSteps").replaceChildren(...PH.map((p, i) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = `${i + 1} ${p.chip}`;
+    b.addEventListener("click", () => go(i));
+    li.append(b);
+    return li;
+  }));
+  $("aniPlay").addEventListener("click", () => { st.userPaused = st.playing; setPlaying(!st.playing); });
+  $("aniPrev").addEventListener("click", () => go(st.phase - 1));
+  $("aniNext").addEventListener("click", () => go(st.phase + 1));
+  $("aniSpeed").addEventListener("change", (e) => { st.speed = Number(e.target.value) || 1; });
+
+  const redraw = () => { drawStatic(); frame(); };
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  drawStatic();
+  caption();
+  frame();
+
+  // Läuft nur, wenn sichtbar und keine reduzierte Bewegung eingestellt ist
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if ("IntersectionObserver" in window && !reduce) {
+    new IntersectionObserver((entries) => {
+      const vis = entries.some((e) => e.isIntersecting);
+      if (vis && !st.userPaused) setPlaying(true);
+      if (!vis) setPlaying(false);
+    }, { threshold: 0.25 }).observe(svg);
+  }
+})();
 </script>
