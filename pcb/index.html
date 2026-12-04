@@ -59,6 +59,23 @@ ul { margin: 0; padding-left: 20px } li { margin: 3px 0 }
 .pad b { display: block; font-size: 16px } .pad span { font-size: 11px; color: var(--mut) }
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 14px }
 .kv dt { color: var(--mut) } .kv dd { margin: 0; font-variant-numeric: tabular-nums }
+.group { margin-top: 18px }
+.group:first-of-type { margin-top: 6px }
+.group h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px }
+.group h3 i { width: 12px; height: 12px; border-radius: 3px; flex: none }
+.parts { display: grid; border-top: 1px solid var(--bd) }
+.part { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 4px 20px; padding: 10px 0; border-bottom: 1px solid var(--bd); min-width: 0 }
+.part .head { display: grid; gap: 2px; align-content: start }
+.part h4 { margin: 0; font-size: 15px }
+.part .ref { font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums }
+.part .body { display: grid; gap: 4px; align-content: start; max-width: 78ch }
+.part p { margin: 0; font-size: 14px }
+.part .like { color: var(--mut); font-size: 13px }
+@media (max-width: 620px) { .part { grid-template-columns: 1fr } }
+ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; max-width: 80ch }
+.warn-box { border: 1px solid var(--pwr); border-radius: 8px; padding: 10px 14px; margin-top: 12px }
+.warn-box b { color: var(--pwr) }
+.truth td:nth-child(1), .truth td:nth-child(2), .truth td:nth-child(3), .truth td:nth-child(4) { font-variant-numeric: tabular-nums }
 </style>
 
 <div class="wrap">
@@ -96,6 +113,18 @@ ul { margin: 0; padding-left: 20px } li { margin: 3px 0 }
     </div>
   </section>
 
+  <section class="panel" aria-labelledby="h-parts">
+    <h2 id="h-parts">Was macht welches Teil?</h2>
+    <p>Alle Bauteile der Platine, sortiert nach ihrer Aufgabe. Die Farbe vor jeder Gruppe ist dieselbe wie im Verkabelungsdiagramm. Die Stückzahlen passen sich an die eingestellte Matrix an.</p>
+    <div id="parts"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-cycle">
+    <h2 id="h-cycle">So läuft ein Steuerzyklus</h2>
+    <p>Der ESP32 wiederholt diese Schritte viele tausend Mal pro Sekunde.</p>
+    <ol class="steps" id="cycle"></ol>
+  </section>
+
   <div class="grid2">
     <section class="panel" aria-labelledby="h-ch">
       <h2 id="h-ch">Ein Motorkanal</h2>
@@ -109,6 +138,41 @@ ul { margin: 0; padding-left: 20px } li { margin: 3px 0 }
       <p class="note" style="margin-top:8px">Die Farben der sechs Adern unterscheiden sich je nach Händler. Vor dem Löten am Datenblatt des Motors prüfen, welche Ader Motor, VCC, GND, A und B ist.</p>
     </section>
   </div>
+
+  <section class="panel" aria-labelledby="h-pins">
+    <h2 id="h-pins">Die sechs Motorpins</h2>
+    <p>Der N20 mit Encoder hat sechs Adern. Zwei führen den Strom für den Motor, vier gehören zur kleinen Encoder Platine hinten am Motor. Auf dieser Platine sitzen zwei Hall Sensoren und eine Magnetscheibe auf der Motorwelle.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Pad</th><th>Name</th><th>verbunden mit</th><th>Spannung</th><th>Aufgabe</th></tr></thead>
+      <tbody id="pinTable"></tbody>
+    </table></div>
+
+    <div class="grid2" style="margin-top:18px">
+      <div style="min-width:0">
+        <h3>M1 und M2, Richtung über IN1 und IN2</h3>
+        <p>Der Motor dreht, wenn an M1 und M2 unterschiedliche Spannung liegt. Die Polung bestimmt die Drehrichtung. Der Treiber DRV8220 macht das nach dieser Tabelle aus dem Datenblatt.</p>
+        <div class="scroll"><table class="truth">
+          <thead><tr><th>IN1</th><th>IN2</th><th>M1 (OUT1)</th><th>M2 (OUT2)</th><th>Motor</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>0</td><td>offen</td><td>offen</td><td>läuft frei aus, Treiber schläft nach ca. 1 ms</td></tr>
+            <tr><td>1</td><td>0</td><td>12 V</td><td>0 V</td><td>dreht vorwärts</td></tr>
+            <tr><td>0</td><td>1</td><td>0 V</td><td>12 V</td><td>dreht rückwärts</td></tr>
+            <tr><td>1</td><td>1</td><td>0 V</td><td>0 V</td><td>bremst, beide Anschlüsse kurzgeschlossen</td></tr>
+          </tbody>
+        </table></div>
+        <p class="note" style="margin-top:8px">Ob vorwärts beim Pin hoch oder runter heißt, hängt davon ab, wie M1 und M2 angelötet sind. Ist ein Motor falsch herum, tauscht man nicht die Kabel, sondern dreht die Richtung für diesen Motor im Code um.</p>
+      </div>
+      <div style="min-width:0">
+        <h3>A und B, der Encoder</h3>
+        <div class="scroll"><svg id="quad" viewBox="0 0 420 170" role="img" aria-label="Signale der Encoder Kanäle A und B, um eine Viertelperiode versetzt"></svg></div>
+        <p id="encText"></p>
+      </div>
+    </div>
+
+    <div class="warn-box">
+      <b>Wichtig beim Löten.</b> VCC des Encoders bekommt 3,3 V, nie 12 V. Landen die 12 V der Motoradern auf VCC, A oder B, gehen Encoder und 74HC165 kaputt. Vertauschte M1 und M2 oder vertauschte A und B sind dagegen harmlos, das lässt sich im Code umdrehen.
+    </div>
+  </section>
 
   <div class="grid2">
     <section class="panel" aria-labelledby="h-esp">
@@ -460,14 +524,171 @@ function render() {
     [b.qty, b.what, b.ref, b.fp, b.how].forEach((v) => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
     return tr;
   }));
-  $("pads").replaceChildren(...[["1", "M1"], ["2", "M2"], ["3", "VCC"], ["4", "GND"], ["5", "A"], ["6", "B"]].map(([n, l]) => {
+  $("pads").replaceChildren(...PINS.map((p) => {
     const d = document.createElement("div"); d.className = "pad";
-    const b = document.createElement("b"); b.textContent = l;
-    const s = document.createElement("span"); s.textContent = "Pad " + n;
+    const b = document.createElement("b"); b.textContent = p.name;
+    const s = document.createElement("span"); s.textContent = `Pad ${p.pad}, ${p.short}`;
     d.append(b, s);
     return d;
   }));
+  renderParts(o, P);
+  renderCycle(o, P);
+  renderPins(o);
   $("fw").textContent = firmware(o, P);
+}
+
+// ── Erklärungen ─────────────────────────────────────────────
+const PINS = [
+  { pad: "1", name: "M1", short: "Motor", to: "OUT1 des DRV8220", volt: "0 V oder 12 V",
+    what: "Erster Anschluss des Motors. Zusammen mit M2 bestimmt er, ob und in welche Richtung der Motor dreht" },
+  { pad: "2", name: "M2", short: "Motor", to: "OUT2 des DRV8220", volt: "0 V oder 12 V",
+    what: "Zweiter Anschluss des Motors. Liegt an M1 12 V und an M2 0 V, dreht er in die eine Richtung, umgekehrt in die andere" },
+  { pad: "3", name: "VCC", short: "3,3 V", to: "+3,3 V vom Buck Modul", volt: "3,3 V",
+    what: "Versorgt die Hall Sensoren der Encoder Platine. Nur 3,3 V, damit A und B nicht höher als 3,3 V werden" },
+  { pad: "4", name: "GND", short: "Masse", to: "gemeinsame Masse", volt: "0 V",
+    what: "Bezug für VCC, A und B. Masse von Motorstrom, Logik und ESP32 ist auf der Platine dieselbe" },
+  { pad: "5", name: "A", short: "Encoder", to: "Eingang eines 74HC165", volt: "0 V oder 3,3 V",
+    what: "Encoder Kanal A (oft C1 genannt). Rechtecksignal, wechselt bei jeder Drehung der Motorwelle mehrmals zwischen 0 und 1" },
+  { pad: "6", name: "B", short: "Encoder", to: "Eingang eines 74HC165", volt: "0 V oder 3,3 V",
+    what: "Encoder Kanal B (oft C2). Gleiches Signal wie A, aber um eine Viertelperiode versetzt. Daran erkennt man die Drehrichtung" },
+];
+
+// Gruppen mit Farbe aus dem Diagramm, Stückzahl als Funktion der Matrix
+const PART_GROUPS = [
+  { title: "Motor ansteuern", color: "--pwr", parts: [
+    { name: "Motortreiber DRV8220", ref: "U101, U102 ... je Motor", qty: (P) => P.count.drivers,
+      what: "Der ESP32 und die Schieberegister liefern nur winzige Ströme bei 3,3 V. Der Motor braucht 12 V und einige hundert mA. Der Treiber ist eine H-Brücke aus vier elektronischen Schaltern. Je nachdem welche zwei geschlossen sind, fließt der Strom vorwärts oder rückwärts durch den Motor. Gesteuert wird er über IN1 und IN2, geschützt ist er gegen Überstrom und Überhitzung.",
+      like: "Wie ein Wendeschalter, den ein kleines Logiksignal umlegt." },
+    { name: "Kondensator 100 nF am Treiber", ref: "C101, C102 ... je Motor", qty: (P) => P.count.capsVm,
+      what: "Sitzt direkt an VM des Treibers. Liefert die kurzen Stromspitzen beim Schalten und hält Störungen des Motors von der übrigen Platine fern.",
+      like: "Wie ein kleiner Wasserspeicher direkt am Wasserhahn." },
+  ] },
+  { title: "Befehle an alle Treiber", color: "--out", parts: [
+    { name: "Schieberegister 74HC595", ref: "U151 ... je Reihe 1 bis 4 Stück", qty: (P) => P.count.sr595,
+      what: "Macht aus drei Leitungen acht Ausgänge. Der ESP32 schiebt Bit für Bit hinein, bei jedem Takt rutscht alles eine Stelle weiter und über den Ausgang QH' in den nächsten Chip. So entsteht eine lange Kette. Erst der LATCH Puls gibt alle Bits gleichzeitig an die Ausgänge, deshalb zuckt beim Schieben kein Motor. Jeder Motor braucht zwei Bits (IN1 und IN2), ein Chip reicht also für vier Motoren.",
+      like: "Wie eine Eimerkette, die erst auf Kommando alle Eimer gleichzeitig ausleert." },
+  ] },
+  { title: "Encoder lesen", color: "--in", parts: [
+    { name: "Schieberegister 74HC165", ref: "U171 ... je Reihe 1 bis 4 Stück", qty: (P) => P.count.sr165,
+      what: "Das Gegenstück zum 74HC595. Der LOAD_N Puls macht einen Schnappschuss von acht Eingängen gleichzeitig, danach schiebt der Takt die Bits nacheinander zum ESP32. Auch hier bilden alle Chips eine Kette. Jeder Motor hat zwei Encoderbits (A und B), ein Chip liest also vier Motoren.",
+      like: "Wie ein Foto von acht Lampen, das danach Lampe für Lampe vorgelesen wird." },
+    { name: "Widerstandsnetzwerk 10 kΩ, nicht bestückt", ref: "RN101 ... je zwei Motoren", qty: (P) => P.count.rpacks,
+      what: "Pull-up Widerstände für A und B. Manche Hall Sensoren können ihren Ausgang nur auf 0 V ziehen, für die 1 braucht es dann einen Widerstand nach 3,3 V. Viele N20 Encoder haben diese Widerstände schon eingebaut. Deshalb erst ohne testen und nur bei Bedarf bestücken.",
+      like: "" },
+  ] },
+  { title: "Takte und sicherer Start", color: "--mask", parts: [
+    { name: "Puffer 74HC244", ref: "U150, U250 ... je Reihe", qty: (P) => P.count.buffers,
+      what: "Ein Pin des ESP32 kann nicht alle Schieberegister der ganzen Platine sauber mit Takt versorgen. Die Leitungen sind lang und haben viele Eingänge, dadurch würden die Flanken weich. Der Puffer verstärkt die fünf Steuersignale SCK_O, LATCH, OE_N, SCK_I und LOAD_N für jede Reihe neu.",
+      like: "Wie ein Verstärker, der ein Signal für eine Reihe frisch verteilt." },
+    { name: "Widerstand 10 kΩ an OE_N", ref: "R1", qty: () => 1,
+      what: "Solange der ESP32 startet, sind seine Pins noch undefiniert. R1 hält OE_N auf 1, dann sind alle Ausgänge der 74HC595 abgeschaltet. Die Treiber haben eingebaute Pulldowns an IN1 und IN2 und bleiben deshalb aus. Kein Motor läuft beim Einschalten los.",
+      like: "" },
+    { name: "Kondensator 100 nF an jedem Logikchip", ref: "C150, C151 ...", qty: (P) => P.count.capsLogic,
+      what: "Stützt die 3,3 V direkt am Chip, wenn er schaltet. Ohne ihn können Störungen falsche Bits erzeugen.", like: "" },
+  ] },
+  { title: "Versorgung", color: "--pad", parts: [
+    { name: "Schraubklemme 12 V", ref: "J1", qty: () => 1, what: "Eingang vom 12 V Netzteil.", like: "" },
+    { name: "Flachsicherung mit Halter", ref: "F1", qty: () => 1,
+      what: "Brennt bei einem Kurzschluss durch, bevor Leiterbahnen, Netzteil oder Kabel Schaden nehmen.", like: "" },
+    { name: "Elko 1000 µF", ref: "C1", qty: () => 1,
+      what: "Großer Speicher am Eingang. Glättet Stromspitzen, wenn viele Motoren gleichzeitig anlaufen, damit die 12 V nicht einbrechen.", like: "" },
+    { name: "Buck Modul 12 V auf 3,3 V", ref: "J3", qty: () => 1,
+      what: "Schaltregler, der aus 12 V die 3,3 V für alle Logikchips und Encoder macht. Wird kaum warm, anders als ein einfacher Spannungsregler.", like: "" },
+    { name: "Kondensator 100 µF an 3,3 V", ref: "C2", qty: () => 1, what: "Glättet die 3,3 V hinter dem Buck Modul.", like: "" },
+    { name: "Kondensatoren 22 µF und 10 µF je Reihe", ref: "C190 und C191 je Reihe", qty: (P) => P.count.capsBulk,
+      what: "Speicher für eine ganze Reihe, 22 µF an 12 V und 10 µF an 3,3 V. Fangen Lastsprünge ab, wenn mehrere Motoren der Reihe gleichzeitig anlaufen.", like: "" },
+  ] },
+  { title: "Anschlüsse", color: "--bd2", parts: [
+    { name: "Lötpads je Motor", ref: "J101, J102 ... je Motor", qty: (P) => P.count.pads,
+      what: "Sechs Löcher, an die die sechs Adern eines Motors gelötet werden (siehe Die sechs Motorpins).", like: "" },
+    { name: "Stiftleiste zum ESP32", ref: "J2", qty: () => 1,
+      what: "Sieben Signale und GND zum ESP32. Mehr Leitungen braucht die ganze Matrix nicht, egal wie groß.", like: "" },
+    { name: "PWR_FLAG im Schaltplan", ref: "#FLG", qty: () => 3,
+      what: "Kein echtes Bauteil. Sagt der Schaltplanprüfung von KiCad, dass die Netze 12 V, 3,3 V und GND von außen versorgt werden.", like: "" },
+  ] },
+];
+
+function renderParts(o, P) {
+  const groups = PART_GROUPS.map((g) => {
+    const box = document.createElement("div"); box.className = "group";
+    const h = document.createElement("h3");
+    const sw = document.createElement("i"); sw.style.background = `var(${g.color})`;
+    h.append(sw, document.createTextNode(g.title));
+    const grid = document.createElement("div"); grid.className = "parts";
+    for (const p of g.parts) {
+      const card = document.createElement("article"); card.className = "part";
+      const head = document.createElement("div"); head.className = "head";
+      const t = document.createElement("h4"); t.textContent = p.name;
+      const ref = document.createElement("div"); ref.className = "ref"; ref.textContent = `${p.qty(P)} Stück, ${p.ref}`;
+      head.append(t, ref);
+      const body = document.createElement("div"); body.className = "body";
+      const w = document.createElement("p"); w.textContent = p.what;
+      body.append(w);
+      if (p.like) { const l = document.createElement("p"); l.className = "like"; l.textContent = p.like; body.append(l); }
+      card.append(head, body);
+      grid.append(card);
+    }
+    box.append(h, grid);
+    return box;
+  });
+  $("parts").replaceChildren(...groups);
+}
+
+function renderCycle(o, P) {
+  const us = (P.bits / (o.spi * 1e6)) * 1e6;
+  const steps = [
+    "Der ESP32 legt im Speicher für jeden Motor fest, ob er vorwärts, rückwärts oder gar nicht dreht. Das sind je Motor zwei Bits, IN1 und IN2.",
+    `Er schiebt alle ${P.bits} Bits über MOSI und SCK_O durch die Kette der 74HC595. Bei ${o.spi} MHz dauert das etwa ${fmt(us, 0)} µs.`,
+    "Ein kurzer Puls auf LATCH gibt allen Treibern gleichzeitig ihre neuen Befehle.",
+    "Die Motoren drehen. Die Encoder erzeugen dabei Pulse auf A und B.",
+    "Ein kurzer Puls auf LOAD_N lässt alle 74HC165 gleichzeitig den Zustand von A und B aller Motoren festhalten.",
+    `Über SCK_I und MISO liest der ESP32 diese ${P.bits} Bits ein. Er vergleicht mit dem letzten Durchlauf, zählt die Wechsel und kennt so die Position jedes Motors.`,
+    "Hat ein Motor sein Ziel erreicht, bekommt er im nächsten Durchlauf Bremsen (IN1 und IN2 auf 1) oder Aus (beide auf 0).",
+  ];
+  $("cycle").replaceChildren(...steps.map((s) => { const li = document.createElement("li"); li.textContent = s; return li; }));
+}
+
+function renderPins(o) {
+  $("pinTable").replaceChildren(...PINS.map((p) => {
+    const tr = document.createElement("tr");
+    [p.pad, p.name, p.to, p.volt, p.what].forEach((v, i) => {
+      const td = document.createElement("td");
+      if (i === 1) { const b = document.createElement("b"); b.textContent = v; td.append(b); } else td.textContent = v;
+      tr.append(td);
+    });
+    return tr;
+  }));
+  const ppr = 7;
+  const perOut = ppr * o.ratio;
+  $("encText").textContent = `A und B sind Rechtecksignale, um eine Viertelperiode versetzt. Läuft A vor B, dreht der Motor in die eine Richtung, läuft B vor A, in die andere. Der Encoder sitzt auf der schnellen Motorwelle und gibt dort typisch ${ppr} Impulse je Umdrehung. Mit Untersetzung ${o.ratio} sind das ${perOut} Impulse je Umdrehung am Getriebe, mit beiden Kanälen und allen Flanken ${perOut * 4}. So genau weiß der ESP32, wo der Lippenstift gerade steht.`;
+  drawQuad();
+}
+
+function drawQuad() {
+  const svg = $("quad");
+  svg.replaceChildren();
+  const ink = css("--ink"), mut = css("--mut"), out = css("--out"), inn = css("--in");
+  const lo = (y) => y + 26, hi = (y) => y;
+  const wave = (y0, phase, color, name) => {
+    svgEl("text", { x: 4, y: y0 + 18, fill: ink, "font-size": 13, "font-weight": 700 }, svg, name);
+    let d = "";
+    const x0 = 40, w = 360, period = 120;
+    let level = null;
+    for (let x = 0; x <= w; x += 1) {
+      const v = (((x + phase) % period) + period) % period < period / 2 ? 1 : 0;
+      const y = v ? hi(y0) : lo(y0);
+      if (level === null) d = `M${x0 + x} ${y}`;
+      else if (v !== level) d += ` L${x0 + x} ${level ? hi(y0) : lo(y0)} L${x0 + x} ${y}`;
+      level = v;
+    }
+    d += ` L${x0 + w} ${level ? hi(y0) : lo(y0)}`;
+    svgEl("path", { d, fill: "none", stroke: color, "stroke-width": 2.2 }, svg);
+  };
+  wave(14, 0, out, "A");
+  wave(74, -30, inn, "B");
+  for (const x of [40, 100, 160, 220, 280, 340, 400]) svgEl("line", { x1: x, y1: 8, x2: x, y2: 108, stroke: mut, "stroke-width": 0.6, "stroke-dasharray": "2 3" }, svg);
+  svgEl("text", { x: 40, y: 132, fill: mut, "font-size": 11 }, svg, "B wechselt immer eine Viertelperiode nach A");
+  svgEl("text", { x: 40, y: 150, fill: mut, "font-size": 11 }, svg, "-> eine Drehrichtung. Andere Richtung: B vor A");
 }
 
 // Download, im Artifact über die downloads Fähigkeit, sonst normal über den Browser
