@@ -1,4 +1,4 @@
-<title>Motormatrix Platine</title>
+<title>BlindSight Motormatrix</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap">
@@ -7,14 +7,17 @@
 :root {
   --board: #e8edea; --silk: #fbfcfb; --ink: #1b2a23; --mut: #58685f; --bd: #cbd6d0; --bd2: #9fb0a7;
   --mask: #17694a; --pad: #b07f1c; --out: #2f6f9f; --in: #9a4f86; --pwr: #b42318; --field: #f2f5f3;
+  --v33: #b45309; --gnd: #3f4d46;
   --font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --board: #13241c; --silk: #1a2e25; --ink: #e3ebe6; --mut: #9cb0a5; --bd: #2d473b; --bd2: #4b6a5b;
-  --mask: #4fb886; --pad: #e0b04a; --out: #6fb0e0; --in: #d08cc0; --pwr: #ff7a6b; --field: #152820; color-scheme: dark } }
+  --mask: #4fb886; --pad: #e0b04a; --out: #6fb0e0; --in: #d08cc0; --pwr: #ff7a6b; --field: #152820; color-scheme: dark;
+  --v33: #f2a65a; --gnd: #b3c1b9 } }
 :root[data-theme="dark"] {
   --board: #13241c; --silk: #1a2e25; --ink: #e3ebe6; --mut: #9cb0a5; --bd: #2d473b; --bd2: #4b6a5b;
-  --mask: #4fb886; --pad: #e0b04a; --out: #6fb0e0; --in: #d08cc0; --pwr: #ff7a6b; --field: #152820; color-scheme: dark }
+  --mask: #4fb886; --pad: #e0b04a; --out: #6fb0e0; --in: #d08cc0; --pwr: #ff7a6b; --field: #152820; color-scheme: dark;
+  --v33: #f2a65a; --gnd: #b3c1b9 }
 * { box-sizing: border-box }
 body { margin: 0; background: var(--board); color: var(--ink); font: 15px/1.55 var(--font);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -85,13 +88,81 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; max-width: 80
 .ani-cap { border-top: 1px solid var(--bd); margin-top: 12px; padding-top: 12px; display: grid; gap: 8px }
 .ani-cap h3 { margin: 0; font-size: 17px }
 .ani-cap p { margin: 0 }
+[hidden] { display: none !important }
+/* Reiter oben, bleiben beim Scrollen sichtbar */
+.tabs { position: sticky; top: 0; z-index: 5; background: var(--board); display: flex; gap: 2px; border-bottom: 1px solid var(--bd2); padding-top: 8px }
+.tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; background: none; color: var(--mut); padding: 10px 20px; font-size: 16px; margin-bottom: -1px }
+.tabs button:hover { color: var(--ink) }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--mask); background: var(--silk) }
+.seite { display: grid; gap: 22px; min-width: 0 }
+.lead2 { color: var(--mut); margin: 0 }
+.need { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; margin: 10px 0 0; padding-left: 20px }
+.legend i.dot { width: 10px; height: 10px; border-radius: 50% }
+#ovw { width: 100%; height: auto; min-width: 640px; max-width: 980px; display: block; margin: 0 auto }
+#rails { width: 100%; height: auto; min-width: 560px; max-width: 760px; display: block }
+/* Steckplan je Bauteil, Chip von oben, Kerbe oben */
+.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 470px), 1fr)); gap: 16px; margin-top: 12px }
+.chip { border: 1px solid var(--bd); border-radius: 10px; padding: 14px; min-width: 0; display: grid; gap: 6px; align-content: start }
+.chip h3 { margin: 0; font-size: 16px }
+.chip .role { margin: 0; color: var(--mut); font-size: 13px }
+.chip ul { font-size: 13px; color: var(--mut) }
+.dip { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); font-size: 13px; margin: 12px 0 6px }
+.dip.one { grid-template-columns: auto minmax(0, 1fr) }
+.dip .t { display: flex; align-items: center; gap: 6px; min-height: 30px; line-height: 1.2; padding-block: 2px }
+.dip .t.l { justify-content: flex-end; text-align: right }
+.dip .t i { flex: none; width: 22px; height: 3px; border-radius: 2px; background: var(--k) }
+.dip .t small { color: var(--mut); font-size: 11px; margin-inline: 4px }
+.dip .t.frei { color: var(--mut) }
+.dip .t.frei i { background: none; height: 0; border-top: 2px dotted var(--bd2) }
+.dip .t.pw span { color: var(--k); font-weight: 700 }
+.dip .b { background: var(--field); border-inline: 2px solid var(--ink); display: flex; justify-content: space-between; gap: 22px; padding: 0 9px; align-items: center; position: relative; white-space: nowrap }
+.dip .b.top { border-top: 2px solid var(--ink); border-radius: 7px 7px 0 0; padding-top: 6px }
+.dip .b.bot { border-bottom: 2px solid var(--ink); border-radius: 0 0 7px 7px; padding-bottom: 4px }
+.dip .b::before, .dip .b::after { content: ""; position: absolute; top: 50%; width: 7px; height: 9px; margin-top: -4.5px; background: var(--bd2) }
+.dip .b::before { left: -9px } .dip .b::after { right: -9px }
+.dip.one .b::before { display: none }
+.dip .b.top::before, .dip .b.top::after { margin-top: -1.5px }
+.dip .b b { font-variant-numeric: tabular-nums }
+.dip .b .n { color: var(--mut) }
+.dip .b.top .notch { position: absolute; left: 50%; top: -2px; width: 18px; height: 9px; margin-left: -9px; border: 2px solid var(--ink); border-top: 0; border-radius: 0 0 10px 10px; background: var(--silk) }
+.ov { text-decoration: overline }
+/* Liste zum Abhaken */
+.checkbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 6px 0 12px }
+.meter { flex: 1 1 200px; height: 8px; border-radius: 4px; background: var(--field); border: 1px solid var(--bd); overflow: hidden; max-width: 360px }
+.meter span { display: block; height: 100%; width: 0; background: var(--mask) }
+.check { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 18px 28px; align-items: start }
+.check fieldset { border: 0; padding: 0; margin: 0; min-width: 0 }
+.check legend { font-weight: 700; padding: 0; margin-bottom: 4px }
+.check label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid var(--bd); font-size: 14px; cursor: pointer }
+.check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--mask); flex: none }
+.check label i { width: 10px; height: 10px; border-radius: 50%; background: var(--k); flex: none; margin-top: 5px }
+.check label:has(input:checked) span { color: var(--mut); text-decoration: line-through }
+#sketch { max-height: 620px }
+.dip .t span { min-width: 0 }
+@media (max-width: 560px) {
+  .panel { padding: 14px }
+  .chip { padding: 10px }
+  .dip { font-size: 12px }
+  .dip .t { gap: 4px }
+  .dip .t i { width: 12px }
+  .dip .t small { display: none }
+  .dip .b { gap: 10px; padding: 0 6px }
+}
+.cmd td:first-child { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-weight: 700; white-space: nowrap }
 </style>
 
 <div class="wrap">
   <header>
-    <h1>Motormatrix Platine</h1>
-    <p class="lead">Plan für den Prototyp der Lippenstift Ebene. Jeder N20 Motor sitzt unter seinem Pin, seine sechs Kabel hängen nach unten auf diese Platine. Ein ESP32 steuert alle Motoren über sieben Leitungen.</p>
+    <h1>BlindSight Motormatrix</h1>
+    <p class="lead">Prototyp der Lippenstift Ebene. Jeder N20 Motor sitzt unter seinem Pin, seine sechs Kabel hängen nach unten auf eine Platine. Ein ESP32 steuert alle Motoren über sieben Leitungen.</p>
   </header>
+
+  <nav class="tabs" role="tablist" aria-label="Seiten" id="tabs">
+    <button type="button" role="tab" id="tab-platine" data-seite="platine" aria-controls="seite-platine" aria-selected="true">Platine</button>
+    <button type="button" role="tab" id="tab-code" data-seite="code" aria-controls="seite-code" aria-selected="false" tabindex="-1">Code</button>
+  </nav>
+
+  <div class="seite" id="seite-platine" role="tabpanel" aria-labelledby="tab-platine">
 
   <section class="panel" aria-labelledby="h-set">
     <h2 id="h-set">Matrix und Annahmen</h2>
@@ -230,13 +301,6 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; max-width: 80
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="h-fw">
-    <h2 id="h-fw">ESP32 Grundgerüst</h2>
-    <p>Schickt die Richtungen an alle Treiber und zählt die Flanken von Encoder A. Die Richtung ist bekannt, weil der ESP32 sie selbst setzt.</p>
-    <div class="btns" style="margin-bottom:10px"><button id="copyFw" type="button">Code kopieren</button><span class="status" id="fwStatus" role="status"></span></div>
-    <pre id="fw"></pre>
-  </section>
-
   <section class="panel" aria-labelledby="h-open">
     <h2 id="h-open">Annahmen und offene Punkte</h2>
     <ul>
@@ -248,7 +312,392 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; max-width: 80
       <li>Das Buck Modul für 3,3 V ist ein fertiges Modul zum Anlöten, Typ noch offen (mindestens 2 A)</li>
     </ul>
   </section>
+  </div>
+
+  <div class="seite" id="seite-code" role="tabpanel" aria-labelledby="tab-code" hidden>
+  <section class="panel" aria-labelledby="h-test">
+    <h2 id="h-test">Erster Test mit einem Motor</h2>
+    <p>Auf dem Breadboard steckt genau eine Kette wie auf der Platine, nur kurz. Der ESP32 schickt über den Puffer 74HC244 und das Schieberegister 74HC595 den Befehl an den Treiber DRV8220, der Motor dreht. Der Encoder meldet über den 74HC165 zurück, wie weit. Klappt das mit einem Motor, klappt es mit allen, die Kette wird nur länger.</p>
+    <p>Pins und Bitreihenfolge sind dieselben wie auf der großen Platine. Der Sketch läuft also später fast unverändert weiter.</p>
+    <h3>Das brauchst du</h3>
+    <ul class="need">
+      <li>ESP32 DevKit mit USB Kabel</li>
+      <li>je 1 x 74HC244, 74HC595, 74HC165</li>
+      <li>1 x DRV8220 auf dem Adapter PA0178C</li>
+      <li>1 x N20 Motor 12 V mit Encoder</li>
+      <li>4 x 100 nF (drei Chips und der Treiber)</li>
+      <li>1 x 10 kΩ für OE_N, 2 x 10 kΩ als Reserve für den Encoder</li>
+      <li>Elko 22 µF oder 100 µF für 12 V (mindestens 25 V)</li>
+      <li>Elko 10 µF für 3,3 V</li>
+      <li>Labornetzteil 12 V, Breadboard, Steckkabel, Multimeter</li>
+    </ul>
+  </section>
+
+  <section class="panel" aria-labelledby="h-ovw">
+    <h2 id="h-ovw">Übersicht</h2>
+    <p>Wer mit wem verbunden ist. Die Zahlen an den Leitungen sind die Pins, darunter steht jeder Chip mit allen Pins einzeln.</p>
+    <div class="scroll"><svg id="ovw" viewBox="0 0 960 480" role="img" aria-label="Signalfluss vom ESP32 über 74HC244 und 74HC595 zum DRV8220 und Motor, und vom Encoder über 74HC165 zurück"></svg></div>
+    <div class="legend">
+      <span><i style="background:var(--mask)"></i>Takt und Steuerung über den Puffer</span>
+      <span><i style="background:var(--out)"></i>Befehl zum Motor</span>
+      <span><i style="background:var(--in)"></i>Encoder zurück</span>
+      <span><i style="background:var(--pwr)"></i>12 V und Motorstrom</span>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-pinout">
+    <h2 id="h-pinout">Steckplan je Bauteil</h2>
+    <p>Jeder Chip von oben gesehen, Kerbe oben. Pin 1 ist oben links, gezählt wird links runter und rechts wieder hoch. Auf dem Breadboard steckt der Chip quer über der Mittelrinne, mit der Kerbe nach links liegt Pin 1 dann unten links.</p>
+    <div class="legend" id="pinLegend"></div>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-power">
+    <h2 id="h-power">Strom, was kommt wie herum dran</h2>
+    <div class="scroll"><svg id="rails" viewBox="0 0 720 300" role="img" aria-label="Breadboard Schienen, oben 3,3 V vom ESP32, unten 12 V vom Netzteil, beide GND Schienen verbunden"></svg></div>
+    <ul style="margin-top:12px">
+      <li><b>12 V</b> Netzteil Plus (rot) an die untere Plus Schiene. Von dort nur an Pin 5 (VM) des DRV8220</li>
+      <li><b>3,3 V</b> kommen aus dem Pin 3V3 des ESP32, der selbst über USB läuft. Für einen Motor reicht das. Daran hängen VCC aller drei Chips und VCC des Encoders</li>
+      <li><b>GND</b> Netzteil Minus (schwarz), GND des ESP32 und alle GND Pins hängen zusammen. Ohne gemeinsame Masse versteht der Treiber die Befehle nicht</li>
+      <li><b>Motor</b> M1 und M2 dürfen beliebig herum, vertauscht dreht er nur andersrum</li>
+      <li><b>Elkos</b> haben eine Richtung. Langes Bein an Plus, die Seite mit dem Streifen an GND</li>
+    </ul>
+    <div class="warn-box"><b>Nie 12 V an die 3,3 V Schiene, an den ESP32 oder an VCC, A, B des Encoders.</b> Dann sind ESP32, Chips und Encoder sofort kaputt. Die beiden Plus Schienen am besten mit Klebeband beschriften und das Netzteil erst einschalten, wenn alles abgehakt ist.</div>
+    <h3>Reihenfolge</h3>
+    <ol class="steps">
+      <li>Netzteil auf 12 V und die Strombegrenzung auf 0,3 A stellen, Ausgang aus</li>
+      <li>Alles stecken und unten abhaken. Mit dem Multimeter prüfen, dass zwischen 12 V und 3,3 V Schiene und zwischen 12 V und GND kein Durchgang ist</li>
+      <li>ESP32 per USB anstecken, Sketch hochladen, Seriellen Monitor öffnen. Er meldet sich mit „BlindSight Motortest“ und zeigt, was der 74HC165 liest</li>
+      <li>Jetzt erst das Netzteil einschalten. Der Motor muss stehen bleiben und fast kein Strom fließen</li>
+      <li>t eingeben. Der Motor dreht kurz in beide Richtungen und meldet „Encoder passt“</li>
+      <li>Zum Ausschalten erst das Netzteil aus, dann USB ab</li>
+    </ol>
+  </section>
+
+  <section class="panel" aria-labelledby="h-check">
+    <h2 id="h-check">Verbindungsliste zum Abhaken</h2>
+    <p>Dieselben Verbindungen wie im Steckplan, sortiert in der Reihenfolge zum Stecken. Die Haken merkt sich nur dieser Browser.</p>
+    <div class="checkbar">
+      <span class="status" id="checkCount" role="status"></span>
+      <div class="meter" aria-hidden="true"><span id="checkBar"></span></div>
+      <button type="button" id="checkReset">Haken löschen</button>
+    </div>
+    <div class="check" id="check"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-sketch">
+    <h2 id="h-sketch">Sketch für die Arduino IDE</h2>
+    <ol class="steps">
+      <li>In der Arduino IDE den Boardverwalter öffnen, nach esp32 suchen und „esp32 von Espressif Systems“ installieren. Fehlt der Eintrag, unter Einstellungen bei zusätzliche Boardverwalter URLs <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code> eintragen</li>
+      <li>Werkzeuge, Board, „ESP32 Dev Module“ wählen und den Port des ESP32</li>
+      <li>Sketch kopieren und in einen neuen Sketch einfügen, oder die ZIP entpacken und <code>motortest.ino</code> öffnen. Dann Hochladen</li>
+      <li>Seriellen Monitor auf 115200 Baud und „Neue Zeile“ stellen</li>
+    </ol>
+    <div class="btns" style="margin:14px 0 10px">
+      <button id="copySketch" type="button" class="primary">Sketch kopieren</button>
+      <button id="dlSketch" type="button">Als ZIP herunterladen</button>
+      <span class="status" id="sketchStatus" role="status"></span>
+    </div>
+    <pre id="sketch"></pre>
+    <p class="note" style="margin-top:8px">Liegt auch im Repo unter <code>pcb/motortest/motortest.ino</code>. Der 74HC165 wird mit einer eigenen Schleife gelesen, weil shiftIn erst taktet und dann liest. Dabei ginge Eingang H verloren.</p>
+  </section>
+
+  <div class="grid2">
+    <section class="panel" aria-labelledby="h-cmd">
+      <h2 id="h-cmd">Befehle im Seriellen Monitor</h2>
+      <table class="cmd">
+        <thead><tr><th>Eingabe</th><th>Was passiert</th></tr></thead>
+        <tbody>
+          <tr><td>v</td><td>dreht vorwärts (IN1 an, OUT1 bekommt 12 V)</td></tr>
+          <tr><td>r</td><td>dreht rückwärts (IN2 an, OUT2 bekommt 12 V)</td></tr>
+          <tr><td>s</td><td>aus, der Motor läuft frei aus</td></tr>
+          <tr><td>b</td><td>bremst, beide Motoranschlüsse auf GND</td></tr>
+          <tr><td>t</td><td>Test, je 1 s in beide Richtungen und prüft den Encoder</td></tr>
+          <tr><td>0</td><td>Position und Fehler auf 0</td></tr>
+          <tr><td>2000</td><td>fährt 2000 Schritte vor und bremst, -2000 zurück</td></tr>
+        </tbody>
+      </table>
+      <p class="note" style="margin-top:8px">Nach 10 s ohne neuen Befehl bremst der Motor von selbst (MAX_LAUFZEIT). Ein Schritt ist ein Wechsel von A oder B. Eine Umdrehung der Motorwelle sind 7 Impulse mal 4 gleich 28 Schritte, am Abtrieb mal Untersetzung, bei 1 zu 100 also 2800.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-out">
+      <h2 id="h-out">So sieht es aus, wenn alles passt</h2>
+      <pre>BlindSight Motortest
+74HC165 liest HGFEDCBA = 00000000
+Befehle: v vorwärts, r rückwärts, s aus, b bremsen, ...
+Test, 1 s vorwärts und 1 s rückwärts
+vorwärts 6536 Schritte, rückwärts -6536 Schritte, Fehler 0
+Encoder passt
+Position    1633 | A 1 B 0 | vorwärts | Motorwelle  14006 U/min | Fehler 0</pre>
+      <p class="note" style="margin-top:8px">Die Zahlen stammen aus einer Simulation mit 14000 U/min an der Motorwelle (geschätzt für 140 U/min und 1 zu 100). Am echten Motor werden sie anders sein. Teilt man die Motorwelle durch die Untersetzung, kommt die Drehzahl am Abtrieb heraus. So lässt sich die Untersetzung messen.</p>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="h-debug">
+    <h2 id="h-debug">Fehlersuche</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Was passiert</th><th>Was prüfen</th></tr></thead>
+      <tbody id="debug"></tbody>
+    </table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-fw">
+    <h2 id="h-fw">Später, Grundgerüst für die ganze Matrix</h2>
+    <p>Für viele Motoren reicht digitalWrite nicht mehr, dann schiebt die SPI Hardware des ESP32 die Bits. Das Gerüst passt sich an die Größe im Reiter Platine an. Es schickt die Richtungen an alle Treiber und zählt die Flanken von Encoder A.</p>
+    <div class="btns" style="margin-bottom:10px"><button id="copyFw" type="button">Code kopieren</button><span class="status" id="fwStatus" role="status"></span></div>
+    <pre id="fw"></pre>
+  </section>
+  </div>
 </div>
+
+<!-- SKETCH START -->
+<script type="text/plain" id="sketchSrc">
+// BlindSight Motortest, ein N20 Motor über 74HC244, 74HC595, DRV8220 und 74HC165
+// Board in der Arduino IDE: ESP32 Dev Module
+// Serieller Monitor: 115200 Baud und "Neue Zeile"
+
+// Pins am ESP32, gleich wie auf der großen Platine
+const int PIN_SCK_O = 18;   // über 244 Pin 2 -> Pin 18 an 595 Pin 11 (Schiebetakt)
+const int PIN_MOSI = 23;    // direkt an 595 Pin 14 (Daten)
+const int PIN_LATCH = 22;   // über 244 Pin 4 -> Pin 16 an 595 Pin 12 (Übernehmen)
+const int PIN_OE_N = 21;    // über 244 Pin 6 -> Pin 14 an 595 Pin 13, 10k Pull-up nach 3,3 V
+const int PIN_SCK_I = 14;   // über 244 Pin 8 -> Pin 12 an 165 Pin 2 (Lesetakt)
+const int PIN_LOAD_N = 26;  // über 244 Pin 11 -> Pin 9 an 165 Pin 1 (Schnappschuss)
+const int PIN_MISO = 27;    // direkt von 165 Pin 9 (Daten zurück)
+
+// Einstellungen
+const bool ENCODER_UMDREHEN = false;        // true, wenn bei v die Position kleiner wird
+const int IMPULSE = 7;                      // Impulse je Motorumdrehung, laut Händler
+const unsigned long MAX_LAUFZEIT = 10000;   // ms, danach hält der Motor von selbst an
+
+// Bits im 74HC595, QA (Bit 0) geht an IN1, QB (Bit 1) an IN2
+const byte AUS = 0b00;     // läuft frei aus
+const byte VOR = 0b01;     // IN1 an, OUT1 bekommt 12 V
+const byte RUECK = 0b10;   // IN2 an, OUT2 bekommt 12 V
+const byte BREMSE = 0b11;  // beide an, Motor bremst
+
+// Schritt je Wechsel von A und B, Index ist alter Zustand * 4 + neuer Zustand
+const int8_t SCHRITT[16] = {0, -1, 1, 0, 1, 0, 0, -1, -1, 0, 0, 1, 0, 1, -1, 0};
+
+byte befehl = AUS;
+long position = 0;         // gezählte Encoderschritte
+long fehler = 0;           // übersprungene Schritte, sollte 0 bleiben
+byte zustand = 0;          // letzter Zustand von A und B
+bool zielAktiv = false;
+long ziel = 0;
+long startRest = 0;
+unsigned long startZeit = 0;
+unsigned long letzteAusgabe = 0;
+long letztePosition = 0;
+String eingabe = "";
+
+// Schiebt ein Byte in den 74HC595, höchstes Bit zuerst, danach alle Bits gleichzeitig an die Ausgänge
+void sende595(byte wert) {
+  for (int i = 7; i >= 0; i--) {
+    digitalWrite(PIN_MOSI, bitRead(wert, i));
+    digitalWrite(PIN_SCK_O, HIGH);
+    delayMicroseconds(1);
+    digitalWrite(PIN_SCK_O, LOW);
+  }
+  digitalWrite(PIN_LATCH, HIGH);
+  delayMicroseconds(1);
+  digitalWrite(PIN_LATCH, LOW);
+}
+
+// Liest die acht Eingänge des 74HC165, Eingang A landet in Bit 0
+byte lese165() {
+  digitalWrite(PIN_LOAD_N, LOW);    // Schnappschuss von A bis H
+  delayMicroseconds(1);
+  digitalWrite(PIN_LOAD_N, HIGH);
+  byte wert = 0;
+  for (int i = 7; i >= 0; i--) {
+    // erst lesen, dann takten, sonst geht Eingang H verloren (darum kein shiftIn)
+    bitWrite(wert, i, digitalRead(PIN_MISO));
+    digitalWrite(PIN_SCK_I, HIGH);
+    delayMicroseconds(1);
+    digitalWrite(PIN_SCK_I, LOW);
+  }
+  return wert;
+}
+
+byte zustandAus(byte ein) {
+  byte a = bitRead(ein, 0);
+  byte b = bitRead(ein, 1);
+  if (ENCODER_UMDREHEN) return b * 2 + a;
+  return a * 2 + b;
+}
+
+// Encoder lesen und Position mitzählen, so oft wie möglich aufrufen
+void zaehle() {
+  byte neu = zustandAus(lese165());
+  if (neu == zustand) return;
+  int8_t s = SCHRITT[zustand * 4 + neu];
+  if (s == 0) fehler++;            // A und B zugleich gewechselt, zu langsam gelesen
+  position += s;
+  zustand = neu;
+}
+
+// wartet, zählt dabei aber weiter
+void warte(unsigned long ms) {
+  unsigned long start = millis();
+  while (millis() - start < ms) zaehle();
+}
+
+void setzeMotor(byte neu) {
+  befehl = neu;
+  sende595(befehl);
+  startZeit = millis();
+}
+
+const char* richtungText(byte b) {
+  if (b == VOR) return "vorwärts";
+  if (b == RUECK) return "rückwärts";
+  if (b == BREMSE) return "bremst";
+  return "aus";
+}
+
+void druckeBinaer(byte b) {
+  for (int i = 7; i >= 0; i--) Serial.print(bitRead(b, i));
+  Serial.println();
+}
+
+void hilfe() {
+  Serial.println("Befehle: v vorwärts, r rückwärts, s aus, b bremsen, t Test, 0 Position auf 0");
+  Serial.println("Zahl wie 2000 oder -2000 fährt so viele Schritte und bremst dann");
+}
+
+void fahreUm(long schritte) {
+  ziel = position + schritte;
+  startRest = abs(schritte);
+  zielAktiv = true;
+  setzeMotor(schritte > 0 ? VOR : RUECK);
+  Serial.printf("Fahre %ld Schritte bis Position %ld\n", schritte, ziel);
+}
+
+void selbsttest() {
+  Serial.println("Test, 1 s vorwärts und 1 s rückwärts");
+  zielAktiv = false;
+  long p0 = position;
+  setzeMotor(VOR);
+  warte(1000);
+  setzeMotor(BREMSE);
+  warte(300);
+  long p1 = position;
+  setzeMotor(RUECK);
+  warte(1000);
+  setzeMotor(BREMSE);
+  warte(300);
+  long p2 = position;
+  Serial.printf("vorwärts %ld Schritte, rückwärts %ld Schritte, Fehler %ld\n", p1 - p0, p2 - p1, fehler);
+  if (p1 - p0 > 0 && p2 - p1 < 0) {
+    Serial.println("Encoder passt");
+  } else if (p1 - p0 < 0 && p2 - p1 > 0) {
+    Serial.println("Encoder falsch herum, oben ENCODER_UMDREHEN = true setzen");
+  } else {
+    Serial.println("Encoder zählt nicht, siehe Fehlersuche (VCC am Encoder, A an 165 Pin 11, B an Pin 12)");
+  }
+}
+
+void fuehreAus(String t) {
+  t.trim();
+  t.toLowerCase();
+  if (t.length() == 0) return;
+  if (t == "v") { zielAktiv = false; setzeMotor(VOR); }
+  else if (t == "r") { zielAktiv = false; setzeMotor(RUECK); }
+  else if (t == "s") { zielAktiv = false; setzeMotor(AUS); }
+  else if (t == "b") { zielAktiv = false; setzeMotor(BREMSE); }
+  else if (t == "t") selbsttest();
+  else if (t == "0") { position = 0; letztePosition = 0; fehler = 0; Serial.println("Position auf 0"); }
+  else if (t.toInt() != 0) fahreUm(t.toInt());
+  else hilfe();
+}
+
+void leseSerial() {
+  while (Serial.available()) {
+    char z = Serial.read();
+    if (z == '\n' || z == '\r') {
+      fuehreAus(eingabe);
+      eingabe = "";
+    } else {
+      eingabe += z;
+    }
+  }
+}
+
+void pruefeZiel() {
+  bool laeuft = befehl == VOR || befehl == RUECK;
+  if (zielAktiv) {
+    long rest = befehl == VOR ? ziel - position : position - ziel;
+    if (rest <= 0) {
+      setzeMotor(BREMSE);
+      zielAktiv = false;
+      Serial.println("Ziel erreicht");
+    } else if (rest > startRest + 50) {
+      // Zähler läuft in die falsche Richtung, sonst würde der Motor nie anhalten
+      setzeMotor(AUS);
+      zielAktiv = false;
+      Serial.println("Position läuft falsch herum, oben ENCODER_UMDREHEN = true setzen");
+    }
+  }
+  if (laeuft && millis() - startZeit > MAX_LAUFZEIT) {
+    setzeMotor(BREMSE);
+    zielAktiv = false;
+    Serial.println("Sicherheitsstopp nach MAX_LAUFZEIT");
+  }
+}
+
+// alle 250 ms eine Zeile, aber nur wenn sich etwas tut
+void ausgabe() {
+  if (millis() - letzteAusgabe < 250) return;
+  letzteAusgabe = millis();
+  long diff = position - letztePosition;
+  letztePosition = position;
+  if (diff == 0 && befehl != VOR && befehl != RUECK) return;
+  // 4 Ausgaben je Sekunde, je Impuls 4 Schritte (A und B, steigend und fallend)
+  float motorUmin = diff * 4.0 / (IMPULSE * 4) * 60.0;
+  Serial.printf("Position %7ld | A %d B %d | %-9s | Motorwelle %6.0f U/min | Fehler %ld\n",
+                position, zustand >> 1, zustand & 1, richtungText(befehl), motorUmin, fehler);
+}
+
+void setup() {
+  pinMode(PIN_MOSI, OUTPUT);
+  pinMode(PIN_SCK_O, OUTPUT);
+  pinMode(PIN_LATCH, OUTPUT);
+  pinMode(PIN_SCK_I, OUTPUT);
+  pinMode(PIN_LOAD_N, OUTPUT);
+  pinMode(PIN_MISO, INPUT);
+  digitalWrite(PIN_SCK_O, LOW);
+  digitalWrite(PIN_LATCH, LOW);
+  digitalWrite(PIN_SCK_I, LOW);
+  digitalWrite(PIN_LOAD_N, HIGH);
+
+  Serial.begin(115200);
+  delay(300);
+
+  // OE_N ist noch Eingang, der 10k Pull-up hält die Ausgänge des 595 aus
+  sende595(AUS);
+  pinMode(PIN_OE_N, OUTPUT);
+  digitalWrite(PIN_OE_N, LOW);     // ab jetzt hört der Treiber auf den 595
+
+  byte ein = lese165();
+  zustand = zustandAus(ein);
+  Serial.println();
+  Serial.println("BlindSight Motortest");
+  Serial.print("74HC165 liest HGFEDCBA = ");
+  druckeBinaer(ein);
+  if ((ein & 0b11111100) != 0) {
+    Serial.println("Achtung, C bis H sollten 0 sein. Freie Eingänge an GND? MISO an 165 Pin 9?");
+  }
+  hilfe();
+}
+
+void loop() {
+  zaehle();
+  leseSerial();
+  pruefeZiel();
+  ausgabe();
+}
+</script>
+<!-- SKETCH END -->
 
 <script src="kicad-matrix.js"></script>
 <script>
@@ -1187,5 +1636,612 @@ render();
       if (!vis) setPlaying(false);
     }, { threshold: 0.25 }).observe(svg);
   }
+})();
+</script>
+<script>
+"use strict";
+// Reiter Platine und Code, die Seite steht in der Adresse (#platine oder #code)
+(() => {
+  const tabs = [...document.querySelectorAll('#tabs [role="tab"]')];
+  const ids = tabs.map((t) => t.dataset.seite);
+  function zeige(id, fokus) {
+    for (const t of tabs) {
+      const an = t.dataset.seite === id;
+      t.setAttribute("aria-selected", String(an));
+      t.tabIndex = an ? 0 : -1;
+      $(t.getAttribute("aria-controls")).hidden = !an;
+      if (an && fokus) t.focus();
+    }
+  }
+  function wechsel(id, fokus) {
+    zeige(id, fokus);
+    try { history.replaceState(null, "", "#" + id); } catch (e) { /* egal */ }
+    // nach oben, aber nur bis unter die Überschrift
+    const y = document.querySelector("header").getBoundingClientRect().bottom + window.scrollY;
+    if (window.scrollY > y) window.scrollTo(0, y);
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => wechsel(t.dataset.seite));
+    t.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      const n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      wechsel(n.dataset.seite, true);
+    });
+  });
+  const start = location.hash.slice(1);
+  zeige(ids.includes(start) ? start : "platine");
+  window.addEventListener("hashchange", () => {
+    const h = location.hash.slice(1);
+    if (ids.includes(h)) zeige(h);
+  });
+})();
+
+// Code Seite, erster Test mit einem Motor
+(() => {
+  const ART = {
+    takt: ["--mask", "Takt und Steuerung"],
+    aus: ["--out", "Befehl zum Motor"],
+    ein: ["--in", "Encoder zurück"],
+    motor: ["--pwr", "12 V und Motorstrom"],
+    v12: ["--pwr", "12 V"],
+    v33: ["--v33", "3,3 V"],
+    gnd: ["--gnd", "GND"],
+    frei: ["--bd2", "frei"],
+  };
+  const SCHIENE = { "3V3": ["v33", "3,3 V"], GND: ["gnd", "GND"], "12V": ["v12", "12 V"] };
+
+  // Pin [Nummer, Name, Ziel, Art, Signal]. Ziel ist "3V3", "GND", "12V", "" (frei) oder [Teil, Pin]
+  const TEILE = {
+    esp: {
+      titel: "ESP32 DevKit", kurz: "ESP32", wort: "GPIO", leiste: true,
+      rolle: "Gibt Takte und Befehle vor und liest die Encoderbits. Strom über USB.",
+      pins: [
+        ["3V3", "", "3V3", "v33"],
+        ["GND", "", "GND", "gnd"],
+        ["23", "MOSI", ["s595", 14], "aus", "MOSI"],
+        ["18", "SCK_O", ["b244", 2], "takt", "SCK_O"],
+        ["22", "LATCH", ["b244", 4], "takt", "LATCH"],
+        ["21", "OE_N", ["b244", 6], "takt", "OE_N"],
+        ["14", "SCK_I", ["b244", 8], "takt", "SCK_I"],
+        ["26", "LOAD_N", ["b244", 11], "takt", "LOAD_N"],
+        ["27", "MISO", ["s165", 9], "ein", "MISO"],
+      ],
+      hinweise: [
+        "Wo die Pins sitzen, ist je Board anders. Nach der Beschriftung gehen, oft steht dort D18 statt GPIO 18",
+        "GPIO 0, 2, 5, 12 und 15 bleiben frei, sonst startet der ESP32 eventuell nicht",
+      ],
+    },
+    b244: {
+      titel: "74HC244", kurz: "244", wort: "Pin",
+      rolle: "Puffer. Gibt die fünf Takt- und Steuersignale verstärkt an die Schieberegister weiter.",
+      pins: [
+        [1, "~1OE", "GND", "gnd"],
+        [2, "1A1", ["esp", "18"], "takt", "SCK_O"],
+        [3, "2Y4", "", "frei"],
+        [4, "1A2", ["esp", "22"], "takt", "LATCH"],
+        [5, "2Y3", "", "frei"],
+        [6, "1A3", ["esp", "21"], "takt", "OE_N"],
+        [7, "2Y2", "", "frei"],
+        [8, "1A4", ["esp", "14"], "takt", "SCK_I"],
+        [9, "2Y1", ["s165", 1], "takt", "LOAD_N"],
+        [10, "GND", "GND", "gnd"],
+        [11, "2A1", ["esp", "26"], "takt", "LOAD_N"],
+        [12, "1Y4", ["s165", 2], "takt", "SCK_I"],
+        [13, "2A2", "GND", "gnd"],
+        [14, "1Y3", ["s595", 13], "takt", "OE_N"],
+        [15, "2A3", "GND", "gnd"],
+        [16, "1Y2", ["s595", 12], "takt", "LATCH"],
+        [17, "2A4", "GND", "gnd"],
+        [18, "1Y1", ["s595", 11], "takt", "SCK_O"],
+        [19, "~2OE", "GND", "gnd"],
+        [20, "VCC", "3V3", "v33"],
+      ],
+      hinweise: [
+        "Pin 1 und 19 an GND schalten alle Puffer dauerhaft ein",
+        "Freie Eingänge 13, 15 und 17 an GND, offene Eingänge können schwingen",
+        "R1 10 kΩ von Pin 6 nach 3,3 V. Hält OE_N auf 1, solange der ESP32 startet, so bleibt der Motor aus",
+        "100 nF von Pin 20 nach GND, direkt am Chip",
+      ],
+      extra: [["v33", "10 kΩ (R1) von 244 Pin 6 nach 3,3 V"], ["gnd", "100 nF von 244 Pin 20 nach GND"]],
+    },
+    s595: {
+      titel: "74HC595", kurz: "595", wort: "Pin",
+      rolle: "Schieberegister für die Befehle. QA geht an IN1, QB an IN2 des Treibers.",
+      pins: [
+        [1, "QB", ["drv", 2], "aus", "IN2"],
+        [2, "QC", "", "frei", "Motor 2"],
+        [3, "QD", "", "frei", "Motor 2"],
+        [4, "QE", "", "frei", "Motor 3"],
+        [5, "QF", "", "frei", "Motor 3"],
+        [6, "QG", "", "frei", "Motor 4"],
+        [7, "QH", "", "frei", "Motor 4"],
+        [8, "GND", "GND", "gnd"],
+        [9, "QH'", "", "frei", "zum nächsten 595"],
+        [10, "~SRCLR", "3V3", "v33"],
+        [11, "SRCLK", ["b244", 18], "takt", "SCK_O"],
+        [12, "RCLK", ["b244", 16], "takt", "LATCH"],
+        [13, "~OE", ["b244", 14], "takt", "OE_N"],
+        [14, "SER", ["esp", "23"], "aus", "MOSI"],
+        [15, "QA", ["drv", 1], "aus", "IN1"],
+        [16, "VCC", "3V3", "v33"],
+      ],
+      hinweise: [
+        "Pin 10 an 3,3 V, sonst löscht der Chip dauernd alle Bits",
+        "QC bis QH sind für die Motoren 2 bis 4, QH' (Pin 9) führt später zum nächsten 595",
+        "100 nF von Pin 16 nach GND, direkt am Chip",
+      ],
+      extra: [["gnd", "100 nF von 595 Pin 16 nach GND"]],
+    },
+    s165: {
+      titel: "74HC165", kurz: "165", wort: "Pin",
+      rolle: "Schieberegister für die Encoder. Macht einen Schnappschuss von A und B und schiebt ihn zum ESP32.",
+      pins: [
+        [1, "SH/~LD", ["b244", 9], "takt", "LOAD_N"],
+        [2, "CLK", ["b244", 12], "takt", "SCK_I"],
+        [3, "E", "GND", "gnd"],
+        [4, "F", "GND", "gnd"],
+        [5, "G", "GND", "gnd"],
+        [6, "H", "GND", "gnd"],
+        [7, "~QH", "", "frei"],
+        [8, "GND", "GND", "gnd"],
+        [9, "QH", ["esp", "27"], "ein", "MISO"],
+        [10, "SER", "GND", "gnd"],
+        [11, "A", ["mot", "C1"], "ein", "A"],
+        [12, "B", ["mot", "C2"], "ein", "B"],
+        [13, "C", "GND", "gnd"],
+        [14, "D", "GND", "gnd"],
+        [15, "CLK INH", "GND", "gnd"],
+        [16, "VCC", "3V3", "v33"],
+      ],
+      hinweise: [
+        "Pin 15 (CLK INH) an GND, sonst schiebt der Chip nicht",
+        "Freie Eingänge C bis H an GND, dann liest der Test dort sicher 0. Später kommen hier die Motoren 2 bis 4 dran",
+        "Pin 10 (SER) kommt später vom nächsten 165, jetzt an GND",
+        "100 nF von Pin 16 nach GND, direkt am Chip",
+      ],
+      extra: [["gnd", "100 nF von 165 Pin 16 nach GND"]],
+    },
+    drv: {
+      titel: "DRV8220 auf Adapter", kurz: "DRV", wort: "Pin",
+      rolle: "Motortreiber, eine kleine H-Brücke. Schaltet die 12 V je nach IN1 und IN2 auf den Motor.",
+      pins: [
+        [1, "IN1", ["s595", 15], "aus", "IN1"],
+        [2, "IN2", ["s595", 1], "aus", "IN2"],
+        [3, "GND", "GND", "gnd"],
+        [4, "OUT2", ["mot", "M2"], "motor", "OUT2"],
+        [5, "VM", "12V", "v12"],
+        [6, "OUT1", ["mot", "M1"], "motor", "OUT1"],
+      ],
+      hinweise: [
+        "Gezeichnet mit den Pinnummern des Chips. Wie sie auf die Stifte des Adapters PA0178C gehen, vor dem Stecken mit Lupe und Aufdruck prüfen, der Punkt auf dem Chip ist Pin 1",
+        "100 nF direkt von Pin 5 (VM) nach Pin 3 (GND)",
+        "IN1 und IN2 haben im Chip Pulldowns. Ohne Signal bleibt der Motor aus",
+      ],
+      extra: [["v12", "100 nF von DRV Pin 5 nach DRV Pin 3"]],
+    },
+    mot: {
+      titel: "N20 Motor mit Encoder", kurz: "Motor", wort: "", leiste: true,
+      rolle: "Sechs Anschlüsse am Stecker der Encoder Platine.",
+      pins: [
+        ["M1", "Motor", ["drv", 6], "motor", "OUT1"],
+        ["M2", "Motor", ["drv", 4], "motor", "OUT2"],
+        ["VCC", "Encoder", "3V3", "v33"],
+        ["GND", "Encoder", "GND", "gnd"],
+        ["C1", "Encoder A", ["s165", 11], "ein", "A"],
+        ["C2", "Encoder B", ["s165", 12], "ein", "B"],
+      ],
+      hinweise: [
+        "Nach der Beschriftung auf der Encoder Platine gehen. Reihenfolge am Stecker und Aderfarben sind je Händler anders",
+        "VCC nur an 3,3 V, nie an 12 V",
+        "M1 und M2 vertauscht ist egal, dann dreht er andersrum",
+        "Bleiben A und B beim Drehen immer gleich, je 10 kΩ von C1 und C2 nach 3,3 V stecken",
+      ],
+    },
+  };
+
+  // Prüft, ob jede Verbindung an beiden Enden gleich eingetragen ist
+  for (const [id, t] of Object.entries(TEILE)) {
+    for (const p of t.pins) {
+      if (!Array.isArray(p[2])) continue;
+      const [oid, onr] = p[2];
+      const o = TEILE[oid].pins.find((q) => String(q[0]) === String(onr));
+      if (!o || !Array.isArray(o[2]) || o[2][0] !== id || String(o[2][1]) !== String(p[0])) {
+        console.error("Steckplan passt nicht zusammen", id, p[0], oid, onr);
+      }
+    }
+  }
+
+  // kurz lässt "ESP32" weg, GPIO gibt es nur am ESP32
+  function zielText(z, kurz) {
+    if (!z) return "frei";
+    if (typeof z === "string") return SCHIENE[z][1];
+    const t = TEILE[z[0]];
+    if (kurz && z[0] === "esp") return `${t.wort} ${z[1]}`;
+    return `${t.kurz} ${t.wort ? t.wort + " " : ""}${z[1]}`;
+  }
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  // Name mit Strich darüber, "~OE" heißt OE ist low aktiv
+  function pinName(s) {
+    const span = el("span", "n");
+    const i = s.indexOf("~");
+    if (i < 0) { span.textContent = s; return span; }
+    span.append(s.slice(0, i), el("span", "ov", s.slice(i + 1)));
+    return span;
+  }
+
+  function tag(p, links) {
+    const [, , z, art, sig] = p;
+    const frei = !z;
+    const d = el("div", "t " + (links ? "l" : "r") + (frei ? " frei" : "") + (typeof z === "string" && z ? " pw" : ""));
+    d.style.setProperty("--k", `var(${ART[frei ? "frei" : art][0]})`);
+    const txt = el("span", "", zielText(z, true));
+    const parts = [txt];
+    if (sig) parts.push(el("small", "", sig));
+    if (links) d.append(...parts, el("i")); else d.append(el("i"), ...parts);
+    return d;
+  }
+
+  function koerper(l, r, cls, kerbe) {
+    const d = el("div", "b" + cls);
+    const a = el("span");
+    if (l) a.append(el("b", "", String(l[0])), " ", pinName(l[1]));
+    const c = el("span");
+    if (r) c.append(pinName(r[1]), " ", el("b", "", String(r[0])));
+    d.append(a, c);
+    if (kerbe) d.append(el("span", "notch"));
+    return d;
+  }
+
+  function dip(t) {
+    const g = el("div", "dip");
+    const n = t.pins.length;
+    const pin = (nr) => t.pins.find((p) => p[0] === nr);
+    for (let r = 0; r < n / 2; r++) {
+      const l = pin(r + 1), rr = pin(n - r);
+      const cls = (r === 0 ? " top" : "") + (r === n / 2 - 1 ? " bot" : "");
+      g.append(tag(l, true), koerper(l, rr, cls, r === 0), tag(rr, false));
+    }
+    return g;
+  }
+
+  function leiste(t) {
+    const g = el("div", "dip one");
+    t.pins.forEach((p, i) => {
+      const cls = (i === 0 ? " top" : "") + (i === t.pins.length - 1 ? " bot" : "");
+      const label = t.wort && /^\d+$/.test(p[0]) ? `${t.wort} ${p[0]}` : p[0];
+      g.append(koerper([label, p[1]], null, cls, false), tag(p, false));
+    });
+    return g;
+  }
+
+  function karte(id) {
+    const t = TEILE[id];
+    const a = el("article", "chip");
+    a.append(el("h3", "", t.titel), el("p", "role", t.rolle), t.leiste ? leiste(t) : dip(t));
+    if (t.hinweise) {
+      const ul = el("ul");
+      for (const s of t.hinweise) ul.append(el("li", "", s));
+      a.append(ul);
+    }
+    return a;
+  }
+
+  // ── Liste zum Abhaken, jede Verbindung steht beim Teil, das später gesteckt wird ──
+  const REIHE = ["esp", "b244", "s595", "s165", "drv", "mot"];
+  const SCHIENEN = {
+    titel: "Schienen und Versorgung",
+    items: [
+      ["v33", "ESP32 3V3 an die obere Plus Schiene, das ist jetzt 3,3 V"],
+      ["gnd", "ESP32 GND an die obere Minus Schiene"],
+      ["v12", "Netzteil Plus (rot) an die untere Plus Schiene, das ist jetzt 12 V"],
+      ["gnd", "Netzteil Minus (schwarz) an die untere Minus Schiene"],
+      ["gnd", "Obere und untere Minus Schiene verbinden, beides ist GND"],
+      ["v12", "Elko an 12 V, langes Bein an Plus, Streifen an GND"],
+      ["v33", "Elko 10 µF an 3,3 V, langes Bein an Plus, Streifen an GND"],
+    ],
+  };
+
+  function gruppen() {
+    const out = [SCHIENEN];
+    REIHE.forEach((id, i) => {
+      if (id === "esp") return;
+      const t = TEILE[id];
+      const items = [];
+      for (const z of ["3V3", "GND", "12V"]) {
+        const nrs = t.pins.filter((p) => p[2] === z).map((p) => p[0]);
+        if (!nrs.length) continue;
+        const wort = t.wort ? (nrs.length > 1 ? t.wort + "s " : t.wort + " ") : "";
+        items.push([SCHIENE[z][0], `${t.kurz} ${wort}${nrs.join(", ")} an ${SCHIENE[z][1]}`]);
+      }
+      for (const p of t.pins) {
+        if (!Array.isArray(p[2]) || REIHE.indexOf(p[2][0]) > i) continue;
+        items.push([p[3], `${zielText(p[2])} an ${zielText([id, p[0]])}${p[4] ? " (" + p[4] + ")" : ""}`]);
+      }
+      for (const e of t.extra || []) items.push(e);
+      out.push({ titel: t.titel, items });
+    });
+    return out;
+  }
+
+  const KEY = "blindsight-motortest-haken";
+  let haken = new Set();
+  try { haken = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) { haken = new Set(); }
+  function merke() {
+    try { localStorage.setItem(KEY, JSON.stringify([...haken])); } catch (e) { /* ohne Speicher geht es auch */ }
+  }
+
+  function zaehleHaken() {
+    const boxes = [...$("check").querySelectorAll("input")];
+    const n = boxes.filter((b) => b.checked).length;
+    $("checkCount").textContent = `${n} von ${boxes.length} Verbindungen gesteckt`;
+    $("checkBar").style.width = `${(100 * n) / boxes.length}%`;
+  }
+
+  function zeigeListe() {
+    $("check").replaceChildren(...gruppen().map((g, gi) => {
+      const fs = el("fieldset");
+      fs.append(el("legend", "", `${gi + 1}. ${g.titel}`));
+      for (const [art, text] of g.items) {
+        const key = g.titel + "|" + text;
+        const lab = el("label");
+        lab.style.setProperty("--k", `var(${ART[art][0]})`);
+        const cb = el("input");
+        cb.type = "checkbox";
+        cb.checked = haken.has(key);
+        cb.addEventListener("change", () => {
+          if (cb.checked) haken.add(key); else haken.delete(key);
+          merke();
+          zaehleHaken();
+        });
+        lab.append(cb, el("i"), el("span", "", text));
+        fs.append(lab);
+      }
+      return fs;
+    }));
+    zaehleHaken();
+  }
+
+  let loeschen = 0;
+  $("checkReset").addEventListener("click", () => {
+    if (Date.now() - loeschen > 3000) {
+      loeschen = Date.now();
+      $("checkReset").textContent = "Wirklich löschen?";
+      setTimeout(() => { $("checkReset").textContent = "Haken löschen"; }, 3000);
+      return;
+    }
+    loeschen = 0;
+    $("checkReset").textContent = "Haken löschen";
+    haken.clear();
+    merke();
+    zeigeListe();
+  });
+
+  // ── Übersicht als Blockbild ──
+  function zeichneUebersicht() {
+    const svg = $("ovw");
+    svg.replaceChildren();
+    const c = (n) => css(n);
+    const ink = c("--ink"), mut = c("--mut"), silk = c("--silk"), field = c("--field");
+    const farbe = { takt: c("--mask"), aus: c("--out"), ein: c("--in"), pwr: c("--pwr") };
+    const box = (x, y, w, h, titel, sub, ty) => {
+      svgEl("rect", { x, y, width: w, height: h, rx: 8, fill: silk, stroke: ink, "stroke-width": 1.5 }, svg);
+      svgEl("text", { x: x + w / 2, y: ty, "text-anchor": "middle", "font-weight": 700, fill: ink, "font-size": 15 }, svg, titel);
+      if (sub) svgEl("text", { x: x + w / 2, y: ty + 17, "text-anchor": "middle", fill: mut, "font-size": 12 }, svg, sub);
+    };
+    const pn = (x, y, t, anchor = "start") => svgEl("text", { x, y: y + 4, "text-anchor": anchor, fill: mut, "font-size": 11, "font-weight": 700 }, svg, t);
+    const draht = (d, art) => svgEl("path", { d, fill: "none", stroke: farbe[art], "stroke-width": 2.5, "stroke-linejoin": "round" }, svg);
+    const schild = (x, y, t, art) => {
+      const w = t.length * 6.4 + 10;
+      svgEl("rect", { x: x - w / 2, y: y - 8, width: w, height: 16, rx: 3, fill: field }, svg);
+      svgEl("text", { x, y: y + 4, "text-anchor": "middle", fill: farbe[art], "font-size": 11, "font-weight": 700 }, svg, t);
+    };
+
+    // Drähte zuerst, Kästen darüber
+    draht("M170 170 H215 V115 H480", "aus");
+    for (const [y] of [[190], [220], [250], [280], [310]]) draht(`M170 ${y} H260`, "takt");
+    draht("M380 190 H420 V140 H480", "takt");
+    draht("M380 220 H435 V165 H480", "takt");
+    draht("M380 250 H450 V190 H480", "takt");
+    draht("M380 280 H465 V360 H480", "takt");
+    draht("M380 310 H450 V390 H480", "takt");
+    draht("M480 415 H170", "ein");
+    draht("M620 125 H680", "aus");
+    draht("M620 170 H680", "aus");
+    draht("M810 125 H870", "pwr");
+    draht("M810 170 H870", "pwr");
+    draht("M745 58 V95", "pwr");
+    draht("M870 360 H620", "ein");
+    draht("M870 390 H620", "ein");
+    svgEl("path", { d: "M745 205 V222 M735 222 H755 M739 227 H751 M743 232 H747", stroke: c("--gnd"), "stroke-width": 2, fill: "none" }, svg);
+
+    box(20, 110, 150, 330, "ESP32", "USB vom PC", 132);
+    [["MOSI 23", 170], ["SCK_O 18", 190], ["LATCH 22", 220], ["OE_N 21", 250], ["SCK_I 14", 280], ["LOAD_N 26", 310], ["MISO 27", 415]]
+      .forEach(([t, y]) => pn(162, y, t, "end"));
+    svgEl("text", { x: 162, y: 267, "text-anchor": "end", fill: mut, "font-size": 9 }, svg, "10k nach 3,3 V");
+    box(260, 170, 120, 160, "74HC244", "Puffer", 245);
+    [[2, 190], [4, 220], [6, 250], [8, 280], [11, 310]].forEach(([p, y]) => pn(268, y, String(p)));
+    [[18, 190], [16, 220], [14, 250], [12, 280], [9, 310]].forEach(([p, y]) => pn(372, y, String(p), "end"));
+    box(480, 90, 140, 120, "74HC595", "Befehle", 150);
+    [[14, 115], [11, 140], [12, 165], [13, 190]].forEach(([p, y]) => pn(488, y, String(p)));
+    pn(612, 125, "15 QA", "end"); pn(612, 170, "1 QB", "end");
+    box(680, 95, 130, 110, "DRV8220", "Treiber", 148);
+    pn(688, 125, "1 IN1"); pn(688, 170, "2 IN2");
+    pn(802, 125, "OUT1 6", "end"); pn(802, 170, "OUT2 4", "end");
+    pn(745, 106, "5 VM", "middle"); pn(745, 194, "3 GND", "middle");
+    box(870, 95, 80, 330, "N20", "Motor", 240);
+    svgEl("text", { x: 910, y: 274, "text-anchor": "middle", fill: mut, "font-size": 12 }, svg, "mit Encoder");
+    pn(878, 125, "M1"); pn(878, 170, "M2"); pn(878, 360, "C1 A"); pn(878, 390, "C2 B");
+    svgEl("text", { x: 910, y: 300, "text-anchor": "middle", fill: mut, "font-size": 11 }, svg, "VCC 3,3 V");
+    box(480, 320, 140, 110, "74HC165", "Encoder", 372);
+    [[2, 360], [1, 390], [9, 415]].forEach(([p, y]) => pn(488, y, String(p)));
+    pn(612, 360, "11 A", "end"); pn(612, 390, "12 B", "end");
+    box(650, 10, 190, 48, "Labornetzteil 12 V", "Plus an VM, Minus an GND", 30);
+
+    schild(340, 115, "MOSI direkt", "aus");
+    schild(320, 415, "MISO direkt", "ein");
+    schild(650, 125, "IN1", "aus");
+    schild(650, 170, "IN2", "aus");
+    schild(745, 360, "Encoder A", "ein");
+    schild(745, 390, "Encoder B", "ein");
+    svgEl("text", { x: 20, y: 468, fill: mut, "font-size": 12 }, svg, "Alle Chips und der Encoder bekommen 3,3 V vom ESP32. Alle GND hängen zusammen, auch das Minus vom Netzteil.");
+  }
+
+  // ── Breadboard Schienen, was kommt wie herum dran ──
+  function zeichneSchienen() {
+    const svg = $("rails");
+    svg.replaceChildren();
+    const c = (n) => css(n);
+    const ink = c("--ink"), mut = c("--mut"), silk = c("--silk"), field = c("--field"), bd = c("--bd2");
+    const v33 = c("--v33"), gnd = c("--gnd"), v12 = c("--pwr");
+    const strip = (y, col) => {
+      svgEl("rect", { x: 160, y: y - 7, width: 440, height: 14, rx: 4, fill: silk, stroke: col, "stroke-width": 2 }, svg);
+      for (let x = 172; x < 596; x += 16) svgEl("rect", { x, y: y - 2, width: 4, height: 4, fill: bd }, svg);
+    };
+    const label = (y, t, col, sub) => {
+      svgEl("text", { x: 612, y: y + 4, fill: col, "font-size": 13, "font-weight": 700 }, svg, t);
+      if (sub) svgEl("text", { x: 612, y: y + 18, fill: mut, "font-size": 10 }, svg, sub);
+    };
+    const wire = (d, col) => svgEl("path", { d, fill: "none", stroke: col, "stroke-width": 3, "stroke-linejoin": "round" }, svg);
+
+    svgEl("rect", { x: 150, y: 20, width: 460, height: 262, rx: 8, fill: field, stroke: bd }, svg);
+    strip(44, v33); strip(68, gnd); strip(236, v12); strip(260, gnd);
+    label(44, "+ 3,3 V", v33); label(68, "− GND", gnd);
+    label(236, "+ 12 V", v12); label(260, "− GND", gnd);
+    svgEl("line", { x1: 168, y1: 152, x2: 592, y2: 152, stroke: bd, "stroke-dasharray": "6 5" }, svg);
+
+    // Chips in der Mitte, 3,3 V von oben, 12 V nur zum Treiber
+    const chips = [["244", 190], ["595", 290], ["165", 390]];
+    for (const [t, x] of chips) {
+      wire(`M${x + 35} 50 V124`, v33);
+      svgEl("rect", { x, y: 124, width: 70, height: 56, rx: 4, fill: ink }, svg);
+      svgEl("text", { x: x + 35, y: 157, "text-anchor": "middle", fill: silk, "font-size": 13, "font-weight": 700 }, svg, t);
+    }
+    wire("M515 230 V180", v12);
+    svgEl("rect", { x: 490, y: 124, width: 50, height: 56, rx: 4, fill: silk, stroke: ink, "stroke-width": 1.5 }, svg);
+    svgEl("text", { x: 515, y: 150, "text-anchor": "middle", fill: ink, "font-size": 12, "font-weight": 700 }, svg, "DRV");
+    svgEl("text", { x: 515, y: 166, "text-anchor": "middle", fill: mut, "font-size": 10 }, svg, "Pin 5 VM");
+    const schild = (x, y, t, col) => {
+      const w = t.length * 6.3 + 10;
+      svgEl("rect", { x: x - w / 2, y: y - 12, width: w, height: 17, rx: 3, fill: field }, svg);
+      svgEl("text", { x, y: y + 1, "text-anchor": "middle", fill: col, "font-size": 11, "font-weight": 700 }, svg, t);
+    };
+    schild(375, 100, "VCC der Chips an 3,3 V", v33);
+    schild(515, 208, "nur VM an 12 V", v12);
+
+    // Elkos, langes Bein an Plus, Streifen an GND
+    const elko = (x, y1, y2, t) => {
+      svgEl("rect", { x: x - 7, y: y1 + 3, width: 14, height: y2 - y1 - 6, rx: 3, fill: silk, stroke: ink }, svg);
+      svgEl("rect", { x: x - 7, y: y2 - 9, width: 14, height: 6, fill: gnd }, svg);
+      svgEl("text", { x: x + 11, y: y1 + 12, fill: ink, "font-size": 11, "font-weight": 700 }, svg, "+");
+      svgEl("text", { x: x + 11, y: y1 - 11, fill: ink, "font-size": 10 }, svg, t);
+    };
+    elko(270, 44, 68, "10 µF");
+    elko(270, 236, 260, "22 µF");
+
+    // GND Brücke rechts
+    wire("M585 68 V260", gnd);
+    svgEl("text", { x: 578, y: 104, "text-anchor": "end", fill: gnd, "font-size": 11, "font-weight": 700 }, svg, "GND verbinden");
+
+    // ESP32 und Netzteil links
+    svgEl("rect", { x: 10, y: 22, width: 110, height: 66, rx: 6, fill: silk, stroke: ink, "stroke-width": 1.5 }, svg);
+    svgEl("text", { x: 20, y: 40, fill: ink, "font-size": 13, "font-weight": 700 }, svg, "ESP32");
+    svgEl("text", { x: 112, y: 48, "text-anchor": "end", fill: v33, "font-size": 11, "font-weight": 700 }, svg, "3V3");
+    svgEl("text", { x: 112, y: 72, "text-anchor": "end", fill: gnd, "font-size": 11, "font-weight": 700 }, svg, "GND");
+    wire("M120 44 H210", v33);
+    wire("M120 68 H230", gnd);
+    svgEl("rect", { x: 10, y: 210, width: 110, height: 72, rx: 6, fill: silk, stroke: ink, "stroke-width": 1.5 }, svg);
+    svgEl("text", { x: 20, y: 228, fill: ink, "font-size": 13, "font-weight": 700 }, svg, "Netzteil");
+    svgEl("text", { x: 112, y: 240, "text-anchor": "end", fill: v12, "font-size": 11, "font-weight": 700 }, svg, "+ rot");
+    svgEl("text", { x: 112, y: 264, "text-anchor": "end", fill: gnd, "font-size": 11, "font-weight": 700 }, svg, "− schwarz");
+    svgEl("text", { x: 20, y: 276, fill: mut, "font-size": 10 }, svg, "12 V, 0,3 A");
+    wire("M120 236 H210", v12);
+    wire("M120 260 H230", gnd);
+  }
+
+  const DEBUG = [
+    ["Hochladen hängt bei Connecting", "Taste BOOT am ESP32 gedrückt halten, bis das Hochladen startet"],
+    ["Im Seriellen Monitor steht Zeichensalat", "115200 Baud einstellen"],
+    ["Befehle passieren nicht", "Unten im Seriellen Monitor „Neue Zeile“ statt „Kein Zeilenende“ wählen"],
+    ["74HC165 liest 11111111", "165 hat keinen Strom (Pin 16 und 8), Pin 9 fehlt an GPIO 27 oder LOAD_N fehlt (244 Pin 9 an 165 Pin 1)"],
+    ["C bis H sind nicht 0", "Freie Eingänge 3, 4, 5, 6, 13 und 14 an GND stecken"],
+    ["Motor dreht nicht", "Mit dem Multimeter messen. 12 V an DRV Pin 5? Nach dem Start 0 V an 244 Pin 14 (OE_N)? Bei v 3,3 V an 595 Pin 15? Netzteil Minus mit GND des ESP32 verbunden?"],
+    ["Motor dreht, Position bleibt 0", "Encoder VCC an 3,3 V? C1 an 165 Pin 11, C2 an Pin 12? Sonst je 10 kΩ von C1 und C2 nach 3,3 V"],
+    ["Bei v wird die Position kleiner", "Im Sketch ENCODER_UMDREHEN = true setzen oder C1 und C2 tauschen"],
+    ["Fehler zählt hoch", "Kabel kürzer stecken, 100 nF an jedem Chip prüfen. Steigt er nur bei voller Drehzahl, liest der ESP32 zu langsam"],
+    ["ESP32 startet neu, wenn der Motor anläuft", "Elko an 12 V fehlt oder GND Verbindung zum Netzteil ist zu dünn oder zu lang"],
+    ["Netzteil geht in die Strombegrenzung", "Motor blockiert oder Kurzschluss an OUT1 und OUT2. Sofort ausschalten und Steckplan prüfen"],
+  ];
+
+  async function speichern(name, blob, status) {
+    try {
+      if (window.claude && typeof window.claude.use === "function") {
+        const dl = await window.claude.use("downloads");
+        if (!dl) { status.textContent = "Herunterladen ist in dieser Ansicht nicht möglich. Seite im Browser öffnen."; return; }
+        await dl.save({ filename: name, data: blob });
+        status.textContent = `${name} gespeichert`;
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      status.textContent = `${name} heruntergeladen`;
+    } catch (e) {
+      status.textContent = e && e.code === "declined" ? "Abgebrochen" : "Speichern hat nicht geklappt, bitte noch einmal versuchen";
+    }
+  }
+
+  async function kopiere(preId, statusId) {
+    try {
+      await navigator.clipboard.writeText($(preId).textContent);
+      $(statusId).textContent = "Kopiert";
+    } catch (e) {
+      const range = document.createRange();
+      range.selectNodeContents($(preId));
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      $(statusId).textContent = "Text ist markiert, mit Strg+C kopieren";
+    }
+  }
+
+  const sketch = $("sketchSrc").textContent.replace(/^\s*\n/, "");
+  $("sketch").textContent = sketch;
+  $("copySketch").addEventListener("click", () => kopiere("sketch", "sketchStatus"));
+  $("dlSketch").addEventListener("click", () => {
+    const blob = MotorMatrix.zip([{ name: "motortest/motortest.ino", text: sketch }]);
+    speichern("motortest.zip", blob, $("sketchStatus"));
+  });
+
+  $("debug").replaceChildren(...DEBUG.map(([a, b]) => {
+    const tr = el("tr");
+    tr.append(el("td", "", a), el("td", "", b));
+    return tr;
+  }));
+
+  $("pinLegend").replaceChildren(...["takt", "aus", "ein", "motor", "v33", "gnd"].map((k) => {
+    const s = el("span");
+    const i = el("i");
+    i.style.background = `var(${ART[k][0]})`;
+    s.append(i, ART[k][1]);
+    return s;
+  }));
+  $("chips").replaceChildren(...["esp", "b244", "s595", "s165", "drv", "mot"].map(karte));
+  zeigeListe();
+
+  const neu = () => { zeichneUebersicht(); zeichneSchienen(); };
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", neu);
+  new MutationObserver(neu).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  neu();
 })();
 </script>

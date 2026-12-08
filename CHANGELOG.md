@@ -11,6 +11,12 @@
   MOSI durch den 74HC595 zu den Treibern laufen und die Encoderwerte über den 74HC165 und MISO zurückkommen. Abspielen,
   Pause, Schritt für Schritt und drei Tempos, pausiert außerhalb des Sichtbereichs und startet nicht von selbst bei
   reduzierter Bewegung
+- Die Platinenseite hat jetzt zwei Reiter, "Platine" und "Code". Der Reiter Code erklärt den ersten Test mit einem Motor
+  auf dem Breadboard. Übersicht als Blockbild, Steckplan für ESP32, 74HC244, 74HC595, 74HC165, DRV8220 und Motor mit jeder
+  Pinnummer, Zeichnung der Schienen mit 12 V, 3,3 V und GND, Einschaltreihenfolge, Liste mit 40 Verbindungen zum Abhaken
+  (merkt sich der Browser), Befehle und Fehlersuche. Neuer Sketch `pcb/motortest/motortest.ino` mit Befehlen v, r, s, b,
+  Test, Zielfahrt und Sicherheitsstopp, gegen ein Modell von 595, 165 und Encoder simuliert. Kopieren und Download als ZIP,
+  `pcb/baue.js` baut den Sketch in die Seite ein
 - Neues Erscheinungsbild der Oberfläche, abgeleitet vom Bauteil. Lötstopplack Grün für Aktionen und Fortschritt, Gold der
   Lötflächen für Fokus und Auswahl, weiß wie Bestückungsdruck für Felder und Zeichnungen, hell und dunkel. Die Schrittleiste
   zählt in Braille Zellen, beim offenen Schritt stehen die Punkte auf wie die Stangen. Schrift Atkinson Hyperlegible Next

@@ -2,7 +2,9 @@
 
 Plan für den Prototyp der Lippenstift Ebene. Jeder N20 Motor (12 V, 140 U/min, Hall Encoder) sitzt unter seinem Pin und wird mit sechs Kabeln auf diese Platine gelötet.
 
-- `index.html` interaktive Seite mit Verkabelungsdiagramm, Stückliste, ESP32 Grundgerüst und ZIP Download. Im Browser öffnen, Reihen und Spalten einstellen (1 bis 40)
+- `index.html` interaktive Seite mit zwei Reitern. "Platine" mit Verkabelungsdiagramm, Animation, Stückliste und ZIP Download (Reihen und Spalten 1 bis 40). "Code" mit Steckplan je Chip, Strom und Polung, Liste zum Abhaken und dem Sketch für den ersten Motortest
+- `motortest/motortest.ino` Arduino Sketch für einen Motor auf dem Breadboard (ESP32 Dev Module, 115200 Baud)
+- `baue.js` baut den Sketch in `index.html` ein (`node baue.js`), mit `--einzeln datei.html` entsteht eine Einzeldatei ohne `kicad-matrix.js` daneben
 - `kicad-matrix.js` erzeugt den KiCad Schaltplan, läuft im Browser und in Node
 - `kicad/` fertiger Schaltplan für 14 x 14 (KiCad 7 Format, KiCad 8 und 9 lesen es ein)
 
