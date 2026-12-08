@@ -1,23 +1,32 @@
-// Baut den Sketch in index.html ein und macht auf Wunsch eine Einzeldatei ohne kicad-matrix.js daneben
-// node baue.js                    -> Sketch in index.html aktualisieren
+// Baut die Sketche in index.html ein und macht auf Wunsch eine Einzeldatei ohne kicad-matrix.js daneben
+// node baue.js                    -> Sketche in index.html aktualisieren
 // node baue.js --einzeln out.html -> zusätzlich alles in eine Datei
 const fs = require("fs");
 const path = require("path");
 
 const dir = __dirname;
 const htmlPfad = path.join(dir, "index.html");
-const ino = fs.readFileSync(path.join(dir, "motortest", "motortest.ino"), "utf8");
-if (ino.includes("</script")) throw new Error("Sketch darf kein </script enthalten");
+
+// Marker, Script Id und Datei je Sketch
+const sketche = [
+  { name: "motortest", marker: "SKETCH", id: "sketchSrc" },
+  { name: "motortest_direkt", marker: "SKETCH DIREKT", id: "sketchSrcDir" },
+  { name: "encodertest", marker: "SKETCH ENCODER", id: "sketchSrcEnc" },
+];
 
 let html = fs.readFileSync(htmlPfad, "utf8");
-const start = "<!-- SKETCH START -->";
-const ende = "<!-- SKETCH END -->";
-const a = html.indexOf(start);
-const b = html.indexOf(ende);
-if (a < 0 || b < a) throw new Error("Marker für den Sketch fehlen");
-html = html.slice(0, a + start.length) + '\n<script type="text/plain" id="sketchSrc">\n' + ino + "</script>\n" + html.slice(b);
+for (const s of sketche) {
+  const ino = fs.readFileSync(path.join(dir, s.name, s.name + ".ino"), "utf8");
+  if (ino.includes("</script")) throw new Error(s.name + ": Sketch darf kein </script enthalten");
+  const start = `<!-- ${s.marker} START -->`;
+  const ende = `<!-- ${s.marker} END -->`;
+  const a = html.indexOf(start);
+  const b = html.indexOf(ende);
+  if (a < 0 || b < a) throw new Error("Marker für " + s.name + " fehlen");
+  html = html.slice(0, a + start.length) + `\n<script type="text/plain" id="${s.id}">\n` + ino + "</script>\n" + html.slice(b);
+  console.log("Sketch eingebaut:", s.name);
+}
 fs.writeFileSync(htmlPfad, html);
-console.log("Sketch eingebaut");
 
 const i = process.argv.indexOf("--einzeln");
 if (i > 0) {

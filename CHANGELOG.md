@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unveröffentlicht
+- Der Reiter Code der Planungsseite hat jetzt vier Tests zum Umschalten: 1 Encoder ohne Treiber, 2 Motor mit Treiber,
+  3 Mit Schieberegistern (der bisherige Test) und 4 Ganze Matrix (das Grundgerüst). Neu sind Test 1 und Test 2 mit
+  eigener Übersicht, Steckplan je Bauteil, Strom und Polung, Liste zum Abhaken, Befehlen und Fehlersuche. Test 1 braucht nur
+  ESP32, Motor und Labornetzteil. Neuer Sketch `pcb/encodertest/encodertest.ino` zählt den Encoder an GPIO 32 und 33, zeigt
+  Richtung und Drehzahl und misst mit m und m10 die Untersetzung, gegen eine Simulation geprüft. Test 2 nutzt
+  `pcb/motortest_direkt/motortest_direkt.ino`. Die Seite merkt sich den Test in der Adresse (`#code-encoder`,
+  `#code-direkt`, `#code-kette`, `#code-matrix`), `pcb/baue.js` baut alle drei Sketche ein
 - Neuer Ordner `pcb/` für die Motormatrix der Lippenstift Ebene. Interaktive Seite mit Verkabelungsdiagramm, Kennzahlen
   (Strom, Encoder Abtastung, Hubzeit), Stückliste, ESP32 Grundgerüst und Download eines KiCad Schaltplans als ZIP für 1 x 1
   bis 40 x 40 Motoren. Je Motor ein DRV8220DRL und sechs Lötpads, Steuerung über Ketten aus 74HC595 und 74HC165 mit einem
